@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	pb "dekart/src/proto"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/errtype"
 	"encoding/base64"
 	"encoding/json"
@@ -29,6 +30,7 @@ import (
 
 // Claims stores user detail received from request
 type Claims struct {
+	EmailSessionToken          string
 	Email                      string
 	AccessToken                string
 	MCPGoogleAccessTokenHeader string
@@ -48,6 +50,7 @@ const ContextKey ContextKeyType = "userDetails"
 
 // ClaimsCheckConfig config for ClaimsCheck
 type ClaimsCheckConfig struct {
+	EmailAuth               *emailauth.Store
 	Audience                string
 	RequireIAP              bool
 	RequireAmazonOIDC       bool
@@ -215,6 +218,14 @@ func NewClaimsCheck(c ClaimsCheckConfig, db *sql.DB) ClaimsCheck {
 // UnknownEmail is set as claims email when auth is not required
 const UnknownEmail = "UNKNOWN_EMAIL"
 
+// NormalizeEmail keeps identities consistent with stored email references and preserves anonymous access.
+func NormalizeEmail(email string) string {
+	if email == UnknownEmail {
+		return email
+	}
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
 // validateAuthToken receives Bearer token and fetches user details
 func (c ClaimsCheck) validateAuthToken(ctx context.Context, header string) *Claims {
 	if header == "" {
@@ -322,6 +333,10 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 		claims = &Claims{
 			Email: UnknownEmail,
 		}
+	}
+	// Apply the same identity normalization to every authentication method.
+	if claims != nil {
+		claims.Email = NormalizeEmail(claims.Email)
 	}
 	userCtx := context.WithValue(ctx, ContextKey, claims)
 	return userCtx
@@ -473,6 +488,9 @@ func (c ClaimsCheck) requestToken(state *pb.AuthState, r *http.Request) *pb.Redi
 		redirectState.Error = "Error getting token info"
 		return redirectState
 	}
+
+	// Normalize identity before either Google account upsert.
+	tokenInfo.Email = NormalizeEmail(tokenInfo.Email)
 
 	// check if required scopes are granted by the user
 	missingScope := checkMissingScope(auth.Scopes, tokenInfo.Scope)

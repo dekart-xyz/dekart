@@ -3,6 +3,7 @@ package user
 import (
 	"context"
 	"dekart/src/server/deviceauth"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/jwtkeys"
 	"encoding/base64"
 	"fmt"
@@ -23,6 +24,22 @@ const (
 func (c ClaimsCheck) validateGoogleOrDeviceAuthToken(ctx context.Context, header string) *Claims {
 	tokenString, ok := normalizeBearerToken(header)
 	if !ok {
+		return nil
+	}
+	// Email sessions must never fall back to Google, including when disabled or revoked.
+	if emailauth.IsSessionToken(tokenString) {
+		if c.EmailAuth == nil {
+			return nil
+		}
+		email, err := c.EmailAuth.SessionEmail(ctx, tokenString)
+		if err != nil || email == "" {
+			return nil
+		}
+		return &Claims{Email: email, EmailSessionToken: tokenString}
+	}
+	// A link is redeemed only by the explicit sign-in RPC, never as a bearer token.
+	unverified := jwt.MapClaims{}
+	if _, _, err := new(jwt.Parser).ParseUnverified(tokenString, unverified); err == nil && claimHasAudience(unverified["aud"], "dekart-email-login") {
 		return nil
 	}
 	if claims := validateSnapshotToken(tokenString); claims != nil {
@@ -77,7 +94,7 @@ func (c ClaimsCheck) validateDeviceAuthToken(ctx context.Context, header string)
 	// Read the latest row each time so revocation takes effect on the next request.
 	state, err := deviceauth.GetSessionState(ctx, c.db, deviceID)
 	if err != nil || state.Status != deviceauth.SessionStatusConsumed ||
-		state.Email != email || state.WorkspaceID != workspaceID {
+		state.Email != NormalizeEmail(email) || state.WorkspaceID != workspaceID {
 		return nil
 	}
 
