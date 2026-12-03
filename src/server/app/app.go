@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"dekart/src/proto"
 	"dekart/src/server/dekart"
+	"dekart/src/server/deviceauth"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/user"
 	"net/http"
 	"os"
@@ -345,7 +347,21 @@ func configureHTTP(dekartServer *dekart.Server, claimsCheck user.ClaimsCheck) *m
 
 // Configure HTTP server with http and grpc
 func Configure(dekartServer *dekart.Server, db *sql.DB) *http.Server {
+	// The server constructor has already validated the enabled email-login configuration.
+	var emailStore *emailauth.Store
+	if os.Getenv("DEKART_EMAIL_LOGIN") == "1" {
+		days := 90
+		if raw := os.Getenv("DEKART_EMAIL_SESSION_DAYS"); raw != "" {
+			days, _ = strconv.Atoi(raw)
+		}
+		priv, pub, err := deviceauth.KeyPair()
+		if err != nil {
+			log.Fatal().Err(err).Msg("Cannot load email signing keys")
+		}
+		emailStore = emailauth.NewStore(db, priv, pub, time.Duration(days)*24*time.Hour, time.Now)
+	}
 	claimsCheck := user.NewClaimsCheck(user.ClaimsCheckConfig{
+		EmailAuth:               emailStore,
 		Audience:                os.Getenv("DEKART_IAP_JWT_AUD"),
 		RequireIAP:              os.Getenv("DEKART_REQUIRE_IAP") == "1",
 		RequireSnowflakeContext: os.Getenv("DEKART_REQUIRE_SNOWFLAKE_CONTEXT") == "1",

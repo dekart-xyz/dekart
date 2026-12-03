@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"dekart/src/proto"
 	"dekart/src/server/conn"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/job"
 	"dekart/src/server/jwtkeys"
 	"dekart/src/server/notifications"
@@ -28,6 +29,7 @@ import (
 
 // Server is Dekart Endpoints implementation (HTTP and GRPC)
 type Server struct {
+	emailAuth     *emailauth.Store
 	db            *sql.DB
 	reportStreams *report.Streams
 	userStreams   *user.Streams
@@ -54,6 +56,7 @@ func NewServer(db *sql.DB, storageBucket storage.Storage, jobs job.Store) *Serve
 // NewServerWithRuntimeLicense returns a Dekart server with runtime license state.
 func NewServerWithRuntimeLicense(db *sql.DB, storageBucket storage.Storage, jobs job.Store, licenseState RuntimeLicenseState) *Server {
 	server := Server{
+		emailAuth:     newEmailStore(db),
 		db:            db,
 		reportStreams: report.NewStreams(),
 		userStreams:   user.NewStreams(),
@@ -415,6 +418,12 @@ func (s Server) GetEnv(ctx context.Context, req *proto.GetEnvRequest) (*proto.Ge
 			Value: instanceID,
 		})
 	}
+	// The login screen needs this flag before authentication too.
+	emailLogin := ""
+	if s.emailAuth != nil {
+		emailLogin = "1"
+	}
+	variables = append(variables, &proto.GetEnvResponse_Variable{Type: proto.GetEnvResponse_Variable_TYPE_EMAIL_LOGIN, Value: emailLogin})
 	return &proto.GetEnvResponse{
 		Variables:  variables,
 		ServerTime: time.Now().Unix(),

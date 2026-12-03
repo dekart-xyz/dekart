@@ -273,3 +273,21 @@ func createDeviceSessionFixture(t *testing.T, db *sql.DB) {
 	require.NoError(t, err)
 
 }
+
+// Tokens issued before the migration must still match their normalized database session.
+func TestGetContextAcceptsMixedCaseDeviceTokenAfterMigration(t *testing.T) {
+	privateKey, publicKey := generateDeviceJWTKeyPair(t)
+	t.Setenv(deviceAuthPublicKeyEnv, base64.StdEncoding.EncodeToString(publicKey))
+	token := signDeviceToken(t, privateKey, "User@Example.com", "workspace-1")
+	db, err := sql.Open("sqlite3", ":memory:")
+	require.NoError(t, err)
+	defer db.Close()
+	createDeviceSessionFixture(t, db)
+	check := NewClaimsCheck(ClaimsCheckConfig{RequireGoogleOAuth: true, GoogleOAuthClientId: "test", GoogleOAuthSecret: "test"}, db)
+	req, err := http.NewRequest("GET", "/", nil)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+token)
+	claims := GetClaims(check.GetContext(req))
+	require.NotNil(t, claims)
+	require.Equal(t, "user@example.com", claims.Email)
+}

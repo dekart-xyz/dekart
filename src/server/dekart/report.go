@@ -1458,7 +1458,7 @@ func (s Server) AddReportDirectAccess(ctx context.Context, req *proto.AddReportD
 	// Build set of requested emails for view access (level 1)
 	requested := make(map[string]int)
 	for _, email := range emails {
-		requested[email] = 1
+		requested[user.NormalizeEmail(email)] = 1
 	}
 
 	// Compute users to add/change and remove

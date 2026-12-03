@@ -636,6 +636,7 @@ func (s Server) UpdateWorkspaceUser(ctx context.Context, req *proto.UpdateWorksp
 		log.Error().Msgf("User update type not specified")
 		return nil, status.Error(codes.InvalidArgument, "User update type not specified")
 	}
+	req.Email = user.NormalizeEmail(req.Email)
 	if strings.EqualFold(claims.Email, req.Email) {
 		return nil, status.Error(codes.InvalidArgument, "Cannot remove yourself")
 	}
