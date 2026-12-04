@@ -19,22 +19,6 @@ const (
 	deviceAuthAudience     = "dekart-device-auth"
 )
 
-// validateGoogleOrDeviceAuthToken deterministically routes bearer tokens to snapshot, device, or Google validation.
-func (c ClaimsCheck) validateGoogleOrDeviceAuthToken(ctx context.Context, header string) *Claims {
-	tokenString, ok := normalizeBearerToken(header)
-	if !ok {
-		return nil
-	}
-	if claims := validateSnapshotToken(tokenString); claims != nil {
-		return claims
-	}
-	if shouldValidateAsDeviceToken(tokenString) {
-		// why: device-shaped JWT must never fallback to Google auth validation.
-		return c.validateDeviceAuthToken(ctx, "Bearer "+tokenString)
-	}
-	return c.validateAuthToken(ctx, header)
-}
-
 // validateDeviceAuthToken validates signed workspace-scoped device token and returns claims when active.
 func (c ClaimsCheck) validateDeviceAuthToken(ctx context.Context, header string) *Claims {
 	tokenString, ok := normalizeBearerToken(header)
@@ -77,7 +61,8 @@ func (c ClaimsCheck) validateDeviceAuthToken(ctx context.Context, header string)
 	// Read the latest row each time so revocation takes effect on the next request.
 	state, err := deviceauth.GetSessionState(ctx, c.db, deviceID)
 	if err != nil || state.Status != deviceauth.SessionStatusConsumed ||
-		state.Email != email || state.WorkspaceID != workspaceID {
+		// REVIEW: Keep older device sign-ins working after saved email addresses become lower case.
+		state.Email != NormalizeEmail(email) || state.WorkspaceID != workspaceID {
 		return nil
 	}
 

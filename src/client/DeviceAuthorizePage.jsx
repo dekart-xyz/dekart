@@ -103,7 +103,7 @@ export default function DeviceAuthorizePage () {
   const pendingDeviceID = useSelector(state => state.sessionStorage.current?.[pendingDeviceAuthorizationKey] || '')
   const deviceID = queryDeviceID || pendingDeviceID
   const envLoaded = useSelector(state => state.env.loaded)
-  const googleOAuthEnabled = useSelector(state => state.env.googleOAuthEnabled)
+  const requireEmail = useSelector(state => state.env.requireEmail)
   const isCloud = useSelector(state => state.env.isCloud)
   const userStream = useSelector(state => state.user.stream)
   const isAnonymous = useSelector(state => state.user.isAnonymous)
@@ -211,7 +211,7 @@ export default function DeviceAuthorizePage () {
     )
   }
 
-  if (isAnonymous && googleOAuthEnabled) {
+  if (isAnonymous && requireEmail) {
     return (
       <DeviceAuthorizeLayout title='Authorize device — Dekart'>
         <Loading />

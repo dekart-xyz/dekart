@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"dekart/src/proto"
 	"dekart/src/server/dekart"
+	"dekart/src/server/deviceauth"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/user"
 	"net/http"
 	"os"
@@ -285,7 +287,7 @@ func configureHTTP(dekartServer *dekart.Server, claimsCheck user.ClaimsCheck) *m
 		dekartServer.HandleDeviceToken(w, r)
 	}).Methods("POST", "OPTIONS")
 
-	if claimsCheck.RequireGoogleOAuth {
+	if claimsCheck.RequireEmail && claimsCheck.GoogleOAuthClientId != "" && claimsCheck.GoogleOAuthSecret != "" {
 		api.HandleFunc("/authenticate", func(w http.ResponseWriter, r *http.Request) {
 			setOriginHeader(w, r)
 			if r.Method == http.MethodOptions {
@@ -345,13 +347,31 @@ func configureHTTP(dekartServer *dekart.Server, claimsCheck user.ClaimsCheck) *m
 
 // Configure HTTP server with http and grpc
 func Configure(dekartServer *dekart.Server, db *sql.DB) *http.Server {
+	// Keep the old setting for one release so existing Google installations still start.
+	if os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1" {
+		log.Warn().Msg("DEKART_REQUIRE_GOOGLE_OAUTH is deprecated; use DEKART_REQUIRE_EMAIL instead")
+	}
+	// The server constructor has already validated the enabled email-login configuration.
+	var emailStore *emailauth.Store
+	if os.Getenv("DEKART_EMAIL_LOGIN") == "1" {
+		days := 90
+		if raw := os.Getenv("DEKART_EMAIL_SESSION_DAYS"); raw != "" {
+			days, _ = strconv.Atoi(raw)
+		}
+		priv, pub, err := deviceauth.KeyPair()
+		if err != nil {
+			log.Fatal().Err(err).Msg("Cannot load email signing keys")
+		}
+		emailStore = emailauth.NewStore(db, priv, pub, time.Duration(days)*24*time.Hour, time.Now)
+	}
 	claimsCheck := user.NewClaimsCheck(user.ClaimsCheckConfig{
+		EmailAuth:               emailStore,
 		Audience:                os.Getenv("DEKART_IAP_JWT_AUD"),
 		RequireIAP:              os.Getenv("DEKART_REQUIRE_IAP") == "1",
 		RequireSnowflakeContext: os.Getenv("DEKART_REQUIRE_SNOWFLAKE_CONTEXT") == "1",
 		RequireAmazonOIDC:       os.Getenv("DEKART_REQUIRE_AMAZON_OIDC") == "1",
 		RequireOIDC:             os.Getenv("DEKART_REQUIRE_OIDC") == "1",
-		RequireGoogleOAuth:      os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1",
+		RequireEmail:            os.Getenv("DEKART_REQUIRE_EMAIL") == "1" || os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1",
 		Region:                  os.Getenv("AWS_REGION"),
 		DevClaims:               os.Getenv("DEKART_DEV_CLAIMS") == "1",
 		GoogleOAuthClientId:     os.Getenv("DEKART_GOOGLE_OAUTH_CLIENT_ID"),

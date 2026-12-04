@@ -2112,6 +2112,9 @@ export namespace GetEnvResponse {
       TYPE_VERSION_CHECK_FORCE_CURRENT_VERSION: 31;
       TYPE_INSTANCE_ID: 32;
       TYPE_GEOSQL_MCP_URL: 33;
+      TYPE_EMAIL_LOGIN: 34;
+      TYPE_REQUIRE_EMAIL: 35;
+      TYPE_GOOGLE_SIGN_IN: 36;
     }
 
     export const Type: TypeMap;
@@ -4560,6 +4563,126 @@ export class DeleteWorkspaceResponse extends jspb.Message {
 }
 
 export namespace DeleteWorkspaceResponse {
+  export type AsObject = {
+  }
+}
+
+export class RequestEmailLinkRequest extends jspb.Message {
+  getEmail(): string;
+  setEmail(value: string): void;
+
+  getNext(): string;
+  setNext(value: string): void;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): RequestEmailLinkRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: RequestEmailLinkRequest): RequestEmailLinkRequest.AsObject;
+  static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+  static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+  static serializeBinaryToWriter(message: RequestEmailLinkRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): RequestEmailLinkRequest;
+  static deserializeBinaryFromReader(message: RequestEmailLinkRequest, reader: jspb.BinaryReader): RequestEmailLinkRequest;
+}
+
+export namespace RequestEmailLinkRequest {
+  export type AsObject = {
+    email: string,
+    next: string,
+  }
+}
+
+export class RequestEmailLinkResponse extends jspb.Message {
+  getResendAfterSeconds(): number;
+  setResendAfterSeconds(value: number): void;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): RequestEmailLinkResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: RequestEmailLinkResponse): RequestEmailLinkResponse.AsObject;
+  static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+  static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+  static serializeBinaryToWriter(message: RequestEmailLinkResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): RequestEmailLinkResponse;
+  static deserializeBinaryFromReader(message: RequestEmailLinkResponse, reader: jspb.BinaryReader): RequestEmailLinkResponse;
+}
+
+export namespace RequestEmailLinkResponse {
+  export type AsObject = {
+    resendAfterSeconds: number,
+  }
+}
+
+export class SignInWithEmailLinkRequest extends jspb.Message {
+  getLinkToken(): string;
+  setLinkToken(value: string): void;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): SignInWithEmailLinkRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: SignInWithEmailLinkRequest): SignInWithEmailLinkRequest.AsObject;
+  static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+  static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+  static serializeBinaryToWriter(message: SignInWithEmailLinkRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): SignInWithEmailLinkRequest;
+  static deserializeBinaryFromReader(message: SignInWithEmailLinkRequest, reader: jspb.BinaryReader): SignInWithEmailLinkRequest;
+}
+
+export namespace SignInWithEmailLinkRequest {
+  export type AsObject = {
+    linkToken: string,
+  }
+}
+
+export class SignInWithEmailLinkResponse extends jspb.Message {
+  getSessionToken(): string;
+  setSessionToken(value: string): void;
+
+  getEmail(): string;
+  setEmail(value: string): void;
+
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): SignInWithEmailLinkResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: SignInWithEmailLinkResponse): SignInWithEmailLinkResponse.AsObject;
+  static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+  static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+  static serializeBinaryToWriter(message: SignInWithEmailLinkResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): SignInWithEmailLinkResponse;
+  static deserializeBinaryFromReader(message: SignInWithEmailLinkResponse, reader: jspb.BinaryReader): SignInWithEmailLinkResponse;
+}
+
+export namespace SignInWithEmailLinkResponse {
+  export type AsObject = {
+    sessionToken: string,
+    email: string,
+  }
+}
+
+export class SignOutEmailSessionRequest extends jspb.Message {
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): SignOutEmailSessionRequest.AsObject;
+  static toObject(includeInstance: boolean, msg: SignOutEmailSessionRequest): SignOutEmailSessionRequest.AsObject;
+  static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+  static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+  static serializeBinaryToWriter(message: SignOutEmailSessionRequest, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): SignOutEmailSessionRequest;
+  static deserializeBinaryFromReader(message: SignOutEmailSessionRequest, reader: jspb.BinaryReader): SignOutEmailSessionRequest;
+}
+
+export namespace SignOutEmailSessionRequest {
+  export type AsObject = {
+  }
+}
+
+export class SignOutEmailSessionResponse extends jspb.Message {
+  serializeBinary(): Uint8Array;
+  toObject(includeInstance?: boolean): SignOutEmailSessionResponse.AsObject;
+  static toObject(includeInstance: boolean, msg: SignOutEmailSessionResponse): SignOutEmailSessionResponse.AsObject;
+  static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+  static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+  static serializeBinaryToWriter(message: SignOutEmailSessionResponse, writer: jspb.BinaryWriter): void;
+  static deserializeBinary(bytes: Uint8Array): SignOutEmailSessionResponse;
+  static deserializeBinaryFromReader(message: SignOutEmailSessionResponse, reader: jspb.BinaryReader): SignOutEmailSessionResponse;
+}
+
+export namespace SignOutEmailSessionResponse {
   export type AsObject = {
   }
 }

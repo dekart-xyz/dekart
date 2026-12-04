@@ -45,7 +45,7 @@ func TestCreateDeviceToken(t *testing.T) {
 	require.Empty(t, polled.Token)
 	require.Equal(t, deviceauth.SessionStatusExpired, polled.Status)
 	check := user.NewClaimsCheck(user.ClaimsCheckConfig{
-		RequireGoogleOAuth: true, GoogleOAuthClientId: "test-client", GoogleOAuthSecret: "test-secret",
+		RequireEmail: true, GoogleOAuthClientId: "test-client", GoogleOAuthSecret: "test-secret",
 	}, db)
 	request, err := http.NewRequest(http.MethodPost, "/api/v1/mcp/call", nil)
 	require.NoError(t, err)

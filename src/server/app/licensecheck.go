@@ -33,8 +33,8 @@ func enabledSSOEnvVars() []string {
 	if os.Getenv("DEKART_REQUIRE_OIDC") == "1" {
 		enabled = append(enabled, "DEKART_REQUIRE_OIDC")
 	}
-	if os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1" {
-		enabled = append(enabled, "DEKART_REQUIRE_GOOGLE_OAUTH")
+	if os.Getenv("DEKART_REQUIRE_EMAIL") == "1" || os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1" {
+		enabled = append(enabled, "DEKART_REQUIRE_EMAIL")
 	}
 	if os.Getenv("DEKART_REQUIRE_IAP") == "1" {
 		enabled = append(enabled, "DEKART_REQUIRE_IAP")

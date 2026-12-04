@@ -72,7 +72,7 @@ function AppRedirect ({ allowWorkspaceRedirect = true }) {
   const location = useLocation()
   const httpError = useSelector(state => state.httpError)
   const { status, doNotAuthenticate } = httpError
-  const { googleOAuthEnabled } = useSelector(state => state.env)
+  const { googleOAuthEnabled, requireEmail } = useSelector(state => state.env)
   const isCloud = useSelector(state => state.env.isCloud)
   const { newReportId } = useSelector(state => state.reportStatus)
   const userStream = useSelector(state => state.user.stream)
@@ -97,8 +97,8 @@ function AppRedirect ({ allowWorkspaceRedirect = true }) {
 
   useEffect(() => {
     if (
-      (googleOAuthEnabled && status === 401 && doNotAuthenticate === false) ||
-      (googleOAuthEnabled && isAnonymous && !isReportUrl) // login anonymous users for any other page than report page
+      (requireEmail && googleOAuthEnabled && status === 401 && doNotAuthenticate === false) ||
+      (requireEmail && googleOAuthEnabled && isAnonymous && !isReportUrl) // login anonymous users for any other page than report page
     ) {
       const state = new AuthState()
       state.setUiUrl(window.location.href)
@@ -106,9 +106,9 @@ function AppRedirect ({ allowWorkspaceRedirect = true }) {
       state.setSensitiveScope(sensitiveScopesGranted || sensitiveScopesGrantedOnce) // if user has granted sensitive scopes on this device request token with sensitive scopes
       dispatch(authRedirect(state))
     }
-  }, [status, doNotAuthenticate, dispatch, sensitiveScopesGrantedOnce, sensitiveScopesGranted, isAnonymous, isReportUrl, googleOAuthEnabled])
+  }, [status, doNotAuthenticate, dispatch, sensitiveScopesGrantedOnce, sensitiveScopesGranted, isAnonymous, isReportUrl, googleOAuthEnabled, requireEmail])
 
-  if (googleOAuthEnabled && status === 401 && doNotAuthenticate === false) {
+  if (requireEmail && googleOAuthEnabled && status === 401 && doNotAuthenticate === false) {
     // redirect to authentication endpoint from useEffect above
     return null
   }

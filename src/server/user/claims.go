@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	pb "dekart/src/proto"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/errtype"
 	"encoding/base64"
 	"encoding/json"
@@ -29,6 +30,7 @@ import (
 
 // Claims stores user detail received from request
 type Claims struct {
+	EmailSessionToken          string
 	Email                      string
 	AccessToken                string
 	MCPGoogleAccessTokenHeader string
@@ -48,11 +50,13 @@ const ContextKey ContextKeyType = "userDetails"
 
 // ClaimsCheckConfig config for ClaimsCheck
 type ClaimsCheckConfig struct {
+	// REVIEW: Check the saved email sign-in on every request so signing out takes effect immediately.
+	EmailAuth               *emailauth.Store
 	Audience                string
 	RequireIAP              bool
 	RequireAmazonOIDC       bool
 	RequireOIDC             bool
-	RequireGoogleOAuth      bool
+	RequireEmail            bool
 	RequireSnowflakeContext bool
 	GoogleOAuthClientId     string
 	GoogleOAuthSecret       string
@@ -163,8 +167,8 @@ var oauthExchangeCache = newOAuthCodeExchangeCache(oauthCodeExchangeCacheTTL)
 var b2i = map[bool]int{false: 0, true: 1}
 
 func validateConfig(c ClaimsCheckConfig) {
-	if b2i[c.RequireIAP]+b2i[c.RequireAmazonOIDC]+b2i[c.RequireOIDC]+b2i[c.RequireGoogleOAuth]+b2i[c.RequireSnowflakeContext] > 1 {
-		log.Fatal().Msg("DEKART_REQUIRE_IAP, DEKART_REQUIRE_AMAZON_OIDC, DEKART_REQUIRE_OIDC, DEKART_REQUIRE_GOOGLE_OAUTH and DEKART_REQUIRE_SNOWFLAKE_CONTEXT are mutually exclusive")
+	if b2i[c.RequireIAP]+b2i[c.RequireAmazonOIDC]+b2i[c.RequireOIDC]+b2i[c.RequireEmail]+b2i[c.RequireSnowflakeContext] > 1 {
+		log.Fatal().Msg("DEKART_REQUIRE_IAP, DEKART_REQUIRE_AMAZON_OIDC, DEKART_REQUIRE_OIDC, DEKART_REQUIRE_EMAIL and DEKART_REQUIRE_SNOWFLAKE_CONTEXT are mutually exclusive")
 	}
 	switch {
 	case c.RequireSnowflakeContext:
@@ -181,14 +185,12 @@ func validateConfig(c ClaimsCheckConfig) {
 		if c.Region == "" {
 			log.Fatal().Msgf("Dekart AWS_REGION is required for OIDC")
 		}
-	case c.RequireGoogleOAuth:
-		if c.GoogleOAuthClientId == "" {
-			log.Fatal().Msgf("Dekart DEKART_GOOGLE_OAUTH_CLIENT_ID is required for Google OAuth")
+	case c.RequireEmail:
+		// Email-only installations need no Google credentials.
+		if c.EmailAuth == nil && (c.GoogleOAuthClientId == "" || c.GoogleOAuthSecret == "") {
+			log.Fatal().Msg("DEKART_REQUIRE_EMAIL requires a configured sign-in method")
 		}
-		if c.GoogleOAuthSecret == "" {
-			log.Fatal().Msgf("Dekart DEKART_GOOGLE_OAUTH_SECRET is required for Google OAuth")
-		}
-		log.Info().Msgf("Dekart configured to require Google OAuth")
+		log.Info().Msg("Dekart configured to require a verified email")
 	default:
 		log.Info().Msgf("All users can read/write all entities")
 	}
@@ -214,6 +216,14 @@ func NewClaimsCheck(c ClaimsCheckConfig, db *sql.DB) ClaimsCheck {
 
 // UnknownEmail is set as claims email when auth is not required
 const UnknownEmail = "UNKNOWN_EMAIL"
+
+// NormalizeEmail keeps identities consistent with stored email references and preserves anonymous access.
+func NormalizeEmail(email string) string {
+	if email == UnknownEmail {
+		return email
+	}
+	return strings.ToLower(strings.TrimSpace(email))
+}
 
 // validateAuthToken receives Bearer token and fetches user details
 func (c ClaimsCheck) validateAuthToken(ctx context.Context, header string) *Claims {
@@ -304,7 +314,7 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 		claims = validateSnapshotReport(claims, reportID)
 	} else if claims == nil && c.RequireOIDC {
 		claims = c.validateJWTFromOIDCHeader(r)
-	} else if claims == nil && c.RequireGoogleOAuth {
+	} else if claims == nil && c.RequireEmail {
 		authHeader := r.Header.Get("Authorization")
 		loggedIn := strings.TrimSpace(r.Header.Get("X-Dekart-Logged-In"))
 		isPublicReportRequest := c.isPublicReportRequest(ctx, reportID)
@@ -312,8 +322,21 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 			claims = &Claims{
 				Email: UnknownEmail,
 			}
-		} else {
-			claims = c.validateGoogleOrDeviceAuthToken(ctx, authHeader)
+		} else if token, ok := normalizeBearerToken(authHeader); ok {
+			switch {
+			case emailauth.IsSessionToken(token):
+				claims = c.validateEmailSession(ctx, token)
+			case isEmailLinkToken(token):
+				// A link must be redeemed through SignInWithEmailLink, never used as a bearer.
+			case shouldValidateAsDeviceToken(token):
+				claims = c.validateDeviceAuthToken(ctx, authHeader)
+			default:
+				claims = validateSnapshotToken(token)
+				// Only configured Google sign-in may check the remaining bearer credentials.
+				if claims == nil && c.GoogleOAuthClientId != "" && c.GoogleOAuthSecret != "" {
+					claims = c.validateAuthToken(ctx, authHeader)
+				}
+			}
 			claims = validateSnapshotReport(claims, reportID)
 		}
 	} else if claims == nil && c.RequireSnowflakeContext {
@@ -322,6 +345,10 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 		claims = &Claims{
 			Email: UnknownEmail,
 		}
+	}
+	// Apply the same identity normalization to every authentication method.
+	if claims != nil {
+		claims.Email = NormalizeEmail(claims.Email)
 	}
 	userCtx := context.WithValue(ctx, ContextKey, claims)
 	return userCtx
@@ -473,6 +500,9 @@ func (c ClaimsCheck) requestToken(state *pb.AuthState, r *http.Request) *pb.Redi
 		redirectState.Error = "Error getting token info"
 		return redirectState
 	}
+
+	// Normalize identity before either Google account upsert.
+	tokenInfo.Email = NormalizeEmail(tokenInfo.Email)
 
 	// check if required scopes are granted by the user
 	missingScope := checkMissingScope(auth.Scopes, tokenInfo.Scope)

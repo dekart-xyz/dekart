@@ -154,7 +154,7 @@ func TestMCPDeviceTokenDemotion(t *testing.T) {
 	ctx = s.SetWorkspaceContext(ctx, nil)
 	token, err := s.CreateDeviceToken(ctx, &proto.CreateDeviceTokenRequest{})
 	require.NoError(t, err)
-	check := user.NewClaimsCheck(user.ClaimsCheckConfig{RequireGoogleOAuth: true, GoogleOAuthClientId: "test", GoogleOAuthSecret: "test"}, db)
+	check := user.NewClaimsCheck(user.ClaimsCheckConfig{RequireEmail: true, GoogleOAuthClientId: "test", GoogleOAuthSecret: "test"}, db)
 	for _, tc := range []struct {
 		role proto.UserRole
 		want int

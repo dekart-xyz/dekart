@@ -57,11 +57,12 @@ function env (state = defaultEnv, action) {
         loaded: false // reset when user auth details like token change
       }
     case setEnv.name: {
-      const googleOAuthEnabled = action.variables.REQUIRE_GOOGLE_OAUTH === '1'
+      const requireEmail = action.variables.REQUIRE_EMAIL === '1'
+      const googleOAuthEnabled = action.variables.GOOGLE_SIGN_IN === '1'
       const oidcEnabled = action.variables.REQUIRE_OIDC === '1'
       const isSnowpark = action.variables.IS_SNOWPARK === '1'
       const authConfigured = (
-        googleOAuthEnabled ||
+        requireEmail ||
         oidcEnabled ||
         action.variables.REQUIRE_IAP === '1' ||
         action.variables.REQUIRE_AMAZON_OIDC === '1' ||
@@ -72,6 +73,7 @@ function env (state = defaultEnv, action) {
         variables: action.variables,
         authEnabled: action.variables.AUTH_ENABLED === '1',
         authConfigured,
+        requireEmail,
         googleOAuthEnabled,
         oidcEnabled,
         uxConfig: JSON.parse(action.variables.CLOUD_UX_CONFIG_JSON || '{}'),

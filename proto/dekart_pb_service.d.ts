@@ -4,6 +4,33 @@
 import * as dekart_pb from "./dekart_pb";
 import {grpc} from "@improbable-eng/grpc-web";
 
+type DekartRequestEmailLink = {
+  readonly methodName: string;
+  readonly service: typeof Dekart;
+  readonly requestStream: false;
+  readonly responseStream: false;
+  readonly requestType: typeof dekart_pb.RequestEmailLinkRequest;
+  readonly responseType: typeof dekart_pb.RequestEmailLinkResponse;
+};
+
+type DekartSignInWithEmailLink = {
+  readonly methodName: string;
+  readonly service: typeof Dekart;
+  readonly requestStream: false;
+  readonly responseStream: false;
+  readonly requestType: typeof dekart_pb.SignInWithEmailLinkRequest;
+  readonly responseType: typeof dekart_pb.SignInWithEmailLinkResponse;
+};
+
+type DekartSignOutEmailSession = {
+  readonly methodName: string;
+  readonly service: typeof Dekart;
+  readonly requestStream: false;
+  readonly responseStream: false;
+  readonly requestType: typeof dekart_pb.SignOutEmailSessionRequest;
+  readonly responseType: typeof dekart_pb.SignOutEmailSessionResponse;
+};
+
 type DekartCreateReport = {
   readonly methodName: string;
   readonly service: typeof Dekart;
@@ -501,6 +528,9 @@ type DekartUpdateWorkspaceUser = {
 
 export class Dekart {
   static readonly serviceName: string;
+  static readonly RequestEmailLink: DekartRequestEmailLink;
+  static readonly SignInWithEmailLink: DekartSignInWithEmailLink;
+  static readonly SignOutEmailSession: DekartSignOutEmailSession;
   static readonly CreateReport: DekartCreateReport;
   static readonly ForkReport: DekartForkReport;
   static readonly UpdateReport: DekartUpdateReport;
@@ -590,6 +620,33 @@ export class DekartClient {
   readonly serviceHost: string;
 
   constructor(serviceHost: string, options?: grpc.RpcOptions);
+  requestEmailLink(
+    requestMessage: dekart_pb.RequestEmailLinkRequest,
+    metadata: grpc.Metadata,
+    callback: (error: ServiceError|null, responseMessage: dekart_pb.RequestEmailLinkResponse|null) => void
+  ): UnaryResponse;
+  requestEmailLink(
+    requestMessage: dekart_pb.RequestEmailLinkRequest,
+    callback: (error: ServiceError|null, responseMessage: dekart_pb.RequestEmailLinkResponse|null) => void
+  ): UnaryResponse;
+  signInWithEmailLink(
+    requestMessage: dekart_pb.SignInWithEmailLinkRequest,
+    metadata: grpc.Metadata,
+    callback: (error: ServiceError|null, responseMessage: dekart_pb.SignInWithEmailLinkResponse|null) => void
+  ): UnaryResponse;
+  signInWithEmailLink(
+    requestMessage: dekart_pb.SignInWithEmailLinkRequest,
+    callback: (error: ServiceError|null, responseMessage: dekart_pb.SignInWithEmailLinkResponse|null) => void
+  ): UnaryResponse;
+  signOutEmailSession(
+    requestMessage: dekart_pb.SignOutEmailSessionRequest,
+    metadata: grpc.Metadata,
+    callback: (error: ServiceError|null, responseMessage: dekart_pb.SignOutEmailSessionResponse|null) => void
+  ): UnaryResponse;
+  signOutEmailSession(
+    requestMessage: dekart_pb.SignOutEmailSessionRequest,
+    callback: (error: ServiceError|null, responseMessage: dekart_pb.SignOutEmailSessionResponse|null) => void
+  ): UnaryResponse;
   createReport(
     requestMessage: dekart_pb.CreateReportRequest,
     metadata: grpc.Metadata,

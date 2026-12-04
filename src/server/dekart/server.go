@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"dekart/src/proto"
 	"dekart/src/server/conn"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/job"
 	"dekart/src/server/jwtkeys"
 	"dekart/src/server/notifications"
@@ -28,6 +29,7 @@ import (
 
 // Server is Dekart Endpoints implementation (HTTP and GRPC)
 type Server struct {
+	emailAuth     *emailauth.Store
 	db            *sql.DB
 	reportStreams *report.Streams
 	userStreams   *user.Streams
@@ -54,6 +56,7 @@ func NewServer(db *sql.DB, storageBucket storage.Storage, jobs job.Store) *Serve
 // NewServerWithRuntimeLicense returns a Dekart server with runtime license state.
 func NewServerWithRuntimeLicense(db *sql.DB, storageBucket storage.Storage, jobs job.Store, licenseState RuntimeLicenseState) *Server {
 	server := Server{
+		emailAuth:     newEmailStore(db),
 		db:            db,
 		reportStreams: report.NewStreams(),
 		userStreams:   user.NewStreams(),
@@ -235,10 +238,6 @@ func (s Server) GetEnv(ctx context.Context, req *proto.GetEnvRequest) (*proto.Ge
 		// unauthenticated user, no sensitive variables must be exposed
 		variables = []*proto.GetEnvResponse_Variable{
 			{
-				Type:  proto.GetEnvResponse_Variable_TYPE_REQUIRE_GOOGLE_OAUTH,
-				Value: defaultString(os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH"), ""),
-			},
-			{
 				Type:  proto.GetEnvResponse_Variable_TYPE_REQUIRE_OIDC,
 				Value: defaultString(os.Getenv("DEKART_REQUIRE_OIDC"), ""),
 			},
@@ -331,10 +330,6 @@ func (s Server) GetEnv(ctx context.Context, req *proto.GetEnvRequest) (*proto.Ge
 				Value: defaultString(os.Getenv("DEKART_DISABLE_USAGE_STATS"), ""),
 			},
 			{
-				Type:  proto.GetEnvResponse_Variable_TYPE_REQUIRE_GOOGLE_OAUTH,
-				Value: defaultString(os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH"), ""),
-			},
-			{
 				Type:  proto.GetEnvResponse_Variable_TYPE_REQUIRE_OIDC,
 				Value: defaultString(os.Getenv("DEKART_REQUIRE_OIDC"), ""),
 			},
@@ -415,6 +410,24 @@ func (s Server) GetEnv(ctx context.Context, req *proto.GetEnvRequest) (*proto.Ge
 			Value: instanceID,
 		})
 	}
+	// Sign-in requirements and the available methods are public before login.
+	requireEmail, googleSignIn := "", ""
+	if os.Getenv("DEKART_REQUIRE_EMAIL") == "1" || os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1" {
+		requireEmail = "1"
+	}
+	// Match the Google route, which is only served in email sign-in mode.
+	if requireEmail == "1" && os.Getenv("DEKART_GOOGLE_OAUTH_CLIENT_ID") != "" && os.Getenv("DEKART_GOOGLE_OAUTH_SECRET") != "" {
+		googleSignIn = "1"
+	}
+	variables = append(variables,
+		&proto.GetEnvResponse_Variable{Type: proto.GetEnvResponse_Variable_TYPE_REQUIRE_EMAIL, Value: requireEmail},
+		&proto.GetEnvResponse_Variable{Type: proto.GetEnvResponse_Variable_TYPE_GOOGLE_SIGN_IN, Value: googleSignIn})
+	// The login screen needs this flag before authentication too.
+	emailLogin := ""
+	if s.emailAuth != nil {
+		emailLogin = "1"
+	}
+	variables = append(variables, &proto.GetEnvResponse_Variable{Type: proto.GetEnvResponse_Variable_TYPE_EMAIL_LOGIN, Value: emailLogin})
 	return &proto.GetEnvResponse{
 		Variables:  variables,
 		ServerTime: time.Now().Unix(),
