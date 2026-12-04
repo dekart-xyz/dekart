@@ -44,6 +44,7 @@ type ReportAccessGranted struct {
 // Service defines supported notification hooks.
 type Service interface {
 	SendWorkspaceInvite(WorkspaceInvite)
+	SendEmailLoginLink(ctx context.Context, to, linkURL string) error
 	SendReportAccessGranted(ReportAccessGranted)
 	SendWorkspaceDeleteCleanupFailed(WorkspaceDeleteCleanupFailed)
 }

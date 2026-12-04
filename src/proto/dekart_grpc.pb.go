@@ -19,6 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Dekart_RequestEmailLink_FullMethodName              = "/Dekart/RequestEmailLink"
+	Dekart_SignInWithEmailLink_FullMethodName           = "/Dekart/SignInWithEmailLink"
+	Dekart_SignOutEmailSession_FullMethodName           = "/Dekart/SignOutEmailSession"
 	Dekart_CreateReport_FullMethodName                  = "/Dekart/CreateReport"
 	Dekart_ForkReport_FullMethodName                    = "/Dekart/ForkReport"
 	Dekart_UpdateReport_FullMethodName                  = "/Dekart/UpdateReport"
@@ -80,6 +83,9 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type DekartClient interface {
+	RequestEmailLink(ctx context.Context, in *RequestEmailLinkRequest, opts ...grpc.CallOption) (*RequestEmailLinkResponse, error)
+	SignInWithEmailLink(ctx context.Context, in *SignInWithEmailLinkRequest, opts ...grpc.CallOption) (*SignInWithEmailLinkResponse, error)
+	SignOutEmailSession(ctx context.Context, in *SignOutEmailSessionRequest, opts ...grpc.CallOption) (*SignOutEmailSessionResponse, error)
 	// reports
 	CreateReport(ctx context.Context, in *CreateReportRequest, opts ...grpc.CallOption) (*CreateReportResponse, error)
 	ForkReport(ctx context.Context, in *ForkReportRequest, opts ...grpc.CallOption) (*ForkReportResponse, error)
@@ -154,6 +160,36 @@ type dekartClient struct {
 
 func NewDekartClient(cc grpc.ClientConnInterface) DekartClient {
 	return &dekartClient{cc}
+}
+
+func (c *dekartClient) RequestEmailLink(ctx context.Context, in *RequestEmailLinkRequest, opts ...grpc.CallOption) (*RequestEmailLinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RequestEmailLinkResponse)
+	err := c.cc.Invoke(ctx, Dekart_RequestEmailLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dekartClient) SignInWithEmailLink(ctx context.Context, in *SignInWithEmailLinkRequest, opts ...grpc.CallOption) (*SignInWithEmailLinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SignInWithEmailLinkResponse)
+	err := c.cc.Invoke(ctx, Dekart_SignInWithEmailLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *dekartClient) SignOutEmailSession(ctx context.Context, in *SignOutEmailSessionRequest, opts ...grpc.CallOption) (*SignOutEmailSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SignOutEmailSessionResponse)
+	err := c.cc.Invoke(ctx, Dekart_SignOutEmailSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *dekartClient) CreateReport(ctx context.Context, in *CreateReportRequest, opts ...grpc.CallOption) (*CreateReportResponse, error) {
@@ -737,6 +773,9 @@ func (c *dekartClient) UpdateWorkspaceUser(ctx context.Context, in *UpdateWorksp
 // All implementations must embed UnimplementedDekartServer
 // for forward compatibility.
 type DekartServer interface {
+	RequestEmailLink(context.Context, *RequestEmailLinkRequest) (*RequestEmailLinkResponse, error)
+	SignInWithEmailLink(context.Context, *SignInWithEmailLinkRequest) (*SignInWithEmailLinkResponse, error)
+	SignOutEmailSession(context.Context, *SignOutEmailSessionRequest) (*SignOutEmailSessionResponse, error)
 	// reports
 	CreateReport(context.Context, *CreateReportRequest) (*CreateReportResponse, error)
 	ForkReport(context.Context, *ForkReportRequest) (*ForkReportResponse, error)
@@ -813,6 +852,15 @@ type DekartServer interface {
 // pointer dereference when methods are called.
 type UnimplementedDekartServer struct{}
 
+func (UnimplementedDekartServer) RequestEmailLink(context.Context, *RequestEmailLinkRequest) (*RequestEmailLinkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RequestEmailLink not implemented")
+}
+func (UnimplementedDekartServer) SignInWithEmailLink(context.Context, *SignInWithEmailLinkRequest) (*SignInWithEmailLinkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SignInWithEmailLink not implemented")
+}
+func (UnimplementedDekartServer) SignOutEmailSession(context.Context, *SignOutEmailSessionRequest) (*SignOutEmailSessionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SignOutEmailSession not implemented")
+}
 func (UnimplementedDekartServer) CreateReport(context.Context, *CreateReportRequest) (*CreateReportResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateReport not implemented")
 }
@@ -997,6 +1045,60 @@ func RegisterDekartServer(s grpc.ServiceRegistrar, srv DekartServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Dekart_ServiceDesc, srv)
+}
+
+func _Dekart_RequestEmailLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestEmailLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DekartServer).RequestEmailLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dekart_RequestEmailLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DekartServer).RequestEmailLink(ctx, req.(*RequestEmailLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dekart_SignInWithEmailLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SignInWithEmailLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DekartServer).SignInWithEmailLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dekart_SignInWithEmailLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DekartServer).SignInWithEmailLink(ctx, req.(*SignInWithEmailLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Dekart_SignOutEmailSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SignOutEmailSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DekartServer).SignOutEmailSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Dekart_SignOutEmailSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DekartServer).SignOutEmailSession(ctx, req.(*SignOutEmailSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Dekart_CreateReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1975,6 +2077,18 @@ var Dekart_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "Dekart",
 	HandlerType: (*DekartServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "RequestEmailLink",
+			Handler:    _Dekart_RequestEmailLink_Handler,
+		},
+		{
+			MethodName: "SignInWithEmailLink",
+			Handler:    _Dekart_SignInWithEmailLink_Handler,
+		},
+		{
+			MethodName: "SignOutEmailSession",
+			Handler:    _Dekart_SignOutEmailSession_Handler,
+		},
 		{
 			MethodName: "CreateReport",
 			Handler:    _Dekart_CreateReport_Handler,

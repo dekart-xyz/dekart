@@ -25,6 +25,7 @@ var dekartBigQueryProjectID = os.Getenv("DEKART_BIGQUERY_PROJECT_ID")
 var dekartCloudStorageBucket = os.Getenv("DEKART_CLOUD_STORAGE_BUCKET")
 var dekartDataSource = os.Getenv("DEKART_DATASOURCE")
 var dekartStorage = os.Getenv("DEKART_STORAGE")
+var dekartRequireEmailLink = os.Getenv("DEKART_REQUIRE_EMAIL_LINK")
 var dekartRequireGoogleOAuth = os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH")
 
 func IsUserDefined() bool {
@@ -33,7 +34,7 @@ func IsUserDefined() bool {
 	}
 	return (dekartBigQueryProjectID == "" && dekartDataSource == "BQ") ||
 		(dekartCloudStorageBucket == "" && dekartDataSource != "SNOWFLAKE") ||
-		dekartRequireGoogleOAuth == "1" // use user defined connection when require google oauth to reduce the number of possible configurations
+		dekartRequireEmailLink == "1" || dekartRequireGoogleOAuth == "1" // use user defined connection when require google oauth to reduce the number of possible configurations
 }
 
 // CanShareReports returns true if reports can be shared between users for backend configured connections

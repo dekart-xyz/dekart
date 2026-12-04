@@ -1389,7 +1389,10 @@ func (s Server) AddReportDirectAccess(ctx context.Context, req *proto.AddReportD
 		return nil, Unauthenticated
 	}
 	reportID := req.ReportId
-	emails := req.Emails
+	emails := make([]string, len(req.Emails))
+	for i, email := range req.Emails {
+		emails[i] = user.NormalizeEmail(email)
+	}
 
 	// Validate report ID
 	_, err := uuid.Parse(reportID)

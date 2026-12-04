@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	pb "dekart/src/proto"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/errtype"
 	"encoding/base64"
 	"encoding/json"
@@ -35,6 +36,7 @@ type Claims struct {
 	MCPGoogleAccessToken       string
 	DeviceID                   string
 	DeviceToken                string
+	EmailSessionToken          string
 	SnapshotToken              string
 	SensitiveScopesGranted     bool
 	WorkspaceID                string
@@ -53,6 +55,8 @@ type ClaimsCheckConfig struct {
 	RequireAmazonOIDC       bool
 	RequireOIDC             bool
 	RequireGoogleOAuth      bool
+	RequireEmailLink        bool
+	EmailAuthStore          *emailauth.Store
 	RequireSnowflakeContext bool
 	GoogleOAuthClientId     string
 	GoogleOAuthSecret       string
@@ -163,10 +167,17 @@ var oauthExchangeCache = newOAuthCodeExchangeCache(oauthCodeExchangeCacheTTL)
 var b2i = map[bool]int{false: 0, true: 1}
 
 func validateConfig(c ClaimsCheckConfig) {
-	if b2i[c.RequireIAP]+b2i[c.RequireAmazonOIDC]+b2i[c.RequireOIDC]+b2i[c.RequireGoogleOAuth]+b2i[c.RequireSnowflakeContext] > 1 {
-		log.Fatal().Msg("DEKART_REQUIRE_IAP, DEKART_REQUIRE_AMAZON_OIDC, DEKART_REQUIRE_OIDC, DEKART_REQUIRE_GOOGLE_OAUTH and DEKART_REQUIRE_SNOWFLAKE_CONTEXT are mutually exclusive")
+	// Cloud derives email-link support from its existing Google flag.
+	emailOnly := c.RequireEmailLink && !c.RequireGoogleOAuth
+	if c.RequireEmailLink && c.RequireGoogleOAuth && (os.Getenv("DEKART_CLOUD") != "1" || os.Getenv("DEKART_REQUIRE_EMAIL_LINK") == "1") {
+		log.Fatal().Msg("Sign-in flags are mutually exclusive")
+	}
+	if b2i[c.RequireIAP]+b2i[c.RequireAmazonOIDC]+b2i[c.RequireOIDC]+b2i[c.RequireGoogleOAuth]+b2i[c.RequireSnowflakeContext]+b2i[emailOnly] > 1 {
+		log.Fatal().Msg("DEKART_REQUIRE_IAP, DEKART_REQUIRE_AMAZON_OIDC, DEKART_REQUIRE_OIDC, DEKART_REQUIRE_GOOGLE_OAUTH, DEKART_REQUIRE_EMAIL_LINK and DEKART_REQUIRE_SNOWFLAKE_CONTEXT are mutually exclusive")
 	}
 	switch {
+	case emailOnly:
+		log.Info().Msg("Dekart configured to require email links")
 	case c.RequireSnowflakeContext:
 		log.Info().Msgf("Dekart configured to require Snowflake context")
 	case c.RequireOIDC:
@@ -240,7 +251,7 @@ func (c ClaimsCheck) validateAuthToken(ctx context.Context, header string) *Clai
 	missingSensitiveScope := checkMissingScope(sensitiveScope, tokenInfo.Scope)
 
 	return &Claims{
-		Email:                  tokenInfo.Email,
+		Email:                  NormalizeEmail(tokenInfo.Email),
 		AccessToken:            accessToken,
 		SensitiveScopesGranted: missingSensitiveScope == "",
 	}
@@ -304,7 +315,7 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 		claims = validateSnapshotReport(claims, reportID)
 	} else if claims == nil && c.RequireOIDC {
 		claims = c.validateJWTFromOIDCHeader(r)
-	} else if claims == nil && c.RequireGoogleOAuth {
+	} else if claims == nil && (c.RequireGoogleOAuth || c.RequireEmailLink) {
 		authHeader := r.Header.Get("Authorization")
 		loggedIn := strings.TrimSpace(r.Header.Get("X-Dekart-Logged-In"))
 		isPublicReportRequest := c.isPublicReportRequest(ctx, reportID)
@@ -313,7 +324,7 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 				Email: UnknownEmail,
 			}
 		} else {
-			claims = c.validateGoogleOrDeviceAuthToken(ctx, authHeader)
+			claims = c.validateBearerToken(ctx, authHeader)
 			claims = validateSnapshotReport(claims, reportID)
 		}
 	} else if claims == nil && c.RequireSnowflakeContext {
@@ -322,6 +333,10 @@ func (c ClaimsCheck) GetContext(r *http.Request) context.Context {
 		claims = &Claims{
 			Email: UnknownEmail,
 		}
+	}
+	// Normalize every provider before exact-email database lookups.
+	if claims != nil {
+		claims.Email = NormalizeEmail(claims.Email)
 	}
 	userCtx := context.WithValue(ctx, ContextKey, claims)
 	return userCtx
@@ -488,7 +503,7 @@ func (c ClaimsCheck) requestToken(state *pb.AuthState, r *http.Request) *pb.Redi
 		_, err = c.db.ExecContext(
 			ctx,
 			"INSERT INTO users (email, sensitive_scope) VALUES ($1, $2) ON CONFLICT (email) DO UPDATE SET sensitive_scope = $2 , updated_at = CURRENT_TIMESTAMP",
-			tokenInfo.Email,
+			NormalizeEmail(tokenInfo.Email),
 			tokenInfo.Scope,
 		)
 		if err != nil {
@@ -501,7 +516,7 @@ func (c ClaimsCheck) requestToken(state *pb.AuthState, r *http.Request) *pb.Redi
 		_, err = c.db.ExecContext(
 			ctx,
 			"INSERT INTO users (email, sensitive_scope) VALUES ($1, $2) ON CONFLICT (email) DO UPDATE SET updated_at = CURRENT_TIMESTAMP",
-			tokenInfo.Email,
+			NormalizeEmail(tokenInfo.Email),
 			tokenInfo.Scope,
 		)
 		if err != nil {

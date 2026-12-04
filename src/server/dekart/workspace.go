@@ -614,6 +614,7 @@ func (s Server) GetWorkspace(ctx context.Context, req *proto.GetWorkspaceRequest
 }
 
 func (s Server) UpdateWorkspaceUser(ctx context.Context, req *proto.UpdateWorkspaceUserRequest) (*proto.UpdateWorkspaceUserResponse, error) {
+	req.Email = user.NormalizeEmail(req.Email)
 	claims := user.GetClaims(ctx)
 	if claims == nil {
 		return nil, Unauthenticated
