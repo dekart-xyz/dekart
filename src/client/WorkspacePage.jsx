@@ -326,7 +326,6 @@ function UpdateWorkspaceForm () {
             </Button>
           </Input.Group>
         </Form.Item>
-        {/* REVIEW: Disable unchanged or blank names and let users restore the saved name without sending a request. */}
         <div className={styles.formActions}>
           <Button
             type='primary'
@@ -360,7 +359,6 @@ function WorkspaceTab ({ nextStep, setNextStep, isCreatingAdditionalWorkspace })
   if (userStream.workspaceId && userStream.workspaceId !== workspace.id) {
     return null
   }
-  // REVIEW: Use the same existing-workspace condition for the form, heading and deletion controls.
   const hasWorkspace = workspace.id && !isCreatingAdditionalWorkspace
   let form = hasWorkspace
     ? (isAdmin ? <UpdateWorkspaceForm /> : <Card title='Workspace name'>{workspace.name}</Card>)
@@ -396,7 +394,6 @@ function WorkspaceTab ({ nextStep, setNextStep, isCreatingAdditionalWorkspace })
             </div>
             )}
       </div>
-      {/* REVIEW: Deletion is offered only while managing an existing workspace. */}
       <div className={styles.workspaceTabBody}>
         {form}
         {hasWorkspace && nextStep !== 'invites' && <DeleteWorkspaceSection />}

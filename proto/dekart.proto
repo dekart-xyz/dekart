@@ -3,6 +3,9 @@ syntax = "proto3";
 option go_package = "./proto";
 
 service Dekart {
+    rpc RequestEmailLink(RequestEmailLinkRequest) returns (RequestEmailLinkResponse) {}
+    rpc SignInWithEmailLink(SignInWithEmailLinkRequest) returns (SignInWithEmailLinkResponse) {}
+    rpc SignOutEmailSession(SignOutEmailSessionRequest) returns (SignOutEmailSessionResponse) {}
     //reports
     rpc CreateReport(CreateReportRequest) returns (CreateReportResponse) {}
     rpc ForkReport(ForkReportRequest) returns (ForkReportResponse) {}
@@ -588,6 +591,7 @@ message GetEnvResponse {
             TYPE_VERSION_CHECK_FORCE_CURRENT_VERSION = 31;
             TYPE_INSTANCE_ID = 32;
             TYPE_GEOSQL_MCP_URL = 33;
+            TYPE_REQUIRE_EMAIL_LINK = 34;
         }
         Type type = 1;
         string value = 2;
@@ -1161,3 +1165,16 @@ message DuckDBExecutionExtension {
 
 message DeleteWorkspaceRequest { string workspace_id = 1; }
 message DeleteWorkspaceResponse {}
+
+message RequestEmailLinkRequest {
+    string email = 1; // Server trims and lower-cases this address.
+    string next = 2; // Only local paths are retained in the link.
+}
+message RequestEmailLinkResponse { int64 resend_after_seconds = 1; }
+message SignInWithEmailLinkRequest { string link_token = 1; }
+message SignInWithEmailLinkResponse {
+    string session_token = 1;
+    string email = 2;
+}
+message SignOutEmailSessionRequest {}
+message SignOutEmailSessionResponse {}

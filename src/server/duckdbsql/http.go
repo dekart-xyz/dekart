@@ -1,4 +1,3 @@
-// REVIEW: Replace approved HTTP readers with deterministic local paths and compile computed URL queries in their own scope.
 package duckdbsql
 
 import (

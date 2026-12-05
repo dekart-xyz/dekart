@@ -1,4 +1,3 @@
-// REVIEW: Inspect current and historical bindings before deleting storage shared by surviving reports.
 package dekart
 
 import (

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"net/http"
 
 	"github.com/rs/zerolog/log"
 )
@@ -44,13 +43,11 @@ func (s *resendService) SendWorkspaceDeleteCleanupFailed(n WorkspaceDeleteCleanu
 		log.Error().Err(err).Msg("Could not encode workspace cleanup notification")
 		return
 	}
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(body))
+	req, err := s.newEmailRequest(context.Background(), body)
 	if err != nil {
 		log.Error().Err(err).Msg("Could not create workspace cleanup notification")
 		return
 	}
-	req.Header.Set("Authorization", "Bearer "+s.apiKey)
-	req.Header.Set("Content-Type", "application/json")
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		log.Error().Err(err).Msg("Could not send workspace cleanup notification")

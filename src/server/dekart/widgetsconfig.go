@@ -142,7 +142,6 @@ func remapWidgetDatasets(value string, datasets []*proto.Dataset, ids []string) 
 	if err := validateWidgetsConfig(value); err != nil {
 		return "", err
 	}
-	// REVIEW: Report forks remap only explicit widget dataId bindings while preserving the rest of the flat document.
 	var config persistedWidgetsConfig
 	if err := json.Unmarshal([]byte(value), &config); err != nil {
 		return "", err

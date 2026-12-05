@@ -559,7 +559,6 @@ export function reportUpdate (reportStreamResponse) {
 
     // Schedule query job refresh if auto-refresh is enabled
     dispatch(scheduleQueryJobRefresh(reportStreamResponse))
-    // REVIEW: A queued response from a finished command must not unblock a newer command.
     if (deferred?.saved && deferred === reportUpdateDeferred) {
       deferred.onReportUpdate?.(report)
     }

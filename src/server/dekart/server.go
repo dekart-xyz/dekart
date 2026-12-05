@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"dekart/src/proto"
 	"dekart/src/server/conn"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/job"
 	"dekart/src/server/jwtkeys"
 	"dekart/src/server/notifications"
@@ -33,6 +34,7 @@ type Server struct {
 	userStreams   *user.Streams
 	storage       storage.Storage
 	notifications notifications.Service
+	emailAuth     *emailauth.Store
 	proto.UnimplementedDekartServer
 	jobs         job.Store
 	licenseState RuntimeLicenseState
@@ -61,6 +63,9 @@ func NewServerWithRuntimeLicense(db *sql.DB, storageBucket storage.Storage, jobs
 		jobs:          jobs,
 		notifications: notifications.NewFromEnv(),
 		licenseState:  licenseState,
+	}
+	if err := server.configureEmailAuth(); err != nil {
+		log.Fatal().Err(err).Msg("Invalid email sign-in configuration")
 	}
 	if IsSqlite() {
 		go server.startBackups()
@@ -415,6 +420,11 @@ func (s Server) GetEnv(ctx context.Context, req *proto.GetEnvRequest) (*proto.Ge
 			Value: instanceID,
 		})
 	}
+	emailLink := ""
+	if emailLinksEnabled() {
+		emailLink = "1"
+	}
+	variables = append(variables, &proto.GetEnvResponse_Variable{Type: proto.GetEnvResponse_Variable_TYPE_REQUIRE_EMAIL_LINK, Value: emailLink})
 	return &proto.GetEnvResponse{
 		Variables:  variables,
 		ServerTime: time.Now().Unix(),
@@ -443,7 +453,6 @@ func (s Server) versionCheckInstanceID(ctx context.Context) string {
 
 // GetWherobotsConnectionHint returns a hint for Wherobots connection based on the provided host and key
 func (s Server) GetWherobotsConnectionHint(ctx context.Context, req *proto.GetWherobotsConnectionHintRequest) (*proto.GetWherobotsConnectionHintResponse, error) {
-	// REVIEW: Require a signed-in workspace admin before using credentials to request connection setup hints.
 	claims := user.GetClaims(ctx)
 	if claims == nil {
 		return nil, Unauthenticated

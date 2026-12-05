@@ -27,7 +27,6 @@ function DatasetSelectorButton ({ icon, title, subtitle, onClick, disable, disab
     >
       <span className={styles.datasetSelectorButtonInner}>
         <span className={styles.datasetSelectorIcon}>{icon}</span>
-        {/* REVIEW: Keep each option label and subtitle together beside its icon and navigation arrow. */}
         <span className={styles.datasetSelectorText}>
           <span className={styles.datasetSelectorTitle}>{title}</span>
           <span className={styles.datasetSelectorSubtitle}>{subtitle}</span>
@@ -85,7 +84,6 @@ function DatasetSelector ({ dataset }) {
   return (
     <div className={styles.datasetSelector}>
       <div className={styles.datasetSelectorInner}>
-        {/* REVIEW: Group file actions separately from SQL sources while preserving write-permission gates. */}
         <section aria-label='File' className={styles.datasetSelectorGroup}>
           <h2>File</h2>
           <div className={styles.datasetSelectorOptions}>

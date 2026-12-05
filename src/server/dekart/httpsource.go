@@ -1,4 +1,3 @@
-// REVIEW: Authorize downloads through recorded dataset jobs and current connection bases before fetching with saved headers.
 package dekart
 
 import (

@@ -199,7 +199,6 @@ export default function DeviceTokensTab () {
         confirmLoading={revoking}
         onOk={async () => {
           setRevoking(true)
-          // REVIEW: Close the confirmation only after successful removal and keep the button busy until the request finishes.
           await dispatch(revokeDeviceToken(revokeToken.id, () => setRevokeToken(null)))
           setRevoking(false)
         }}
