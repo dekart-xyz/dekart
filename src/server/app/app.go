@@ -317,6 +317,9 @@ func configureHTTP(dekartServer *dekart.Server, claimsCheck user.ClaimsCheck) *m
 		staticFilesHandler := NewStaticFilesHandler(staticPath, dekartServer)
 
 		router.HandleFunc("/", staticFilesHandler.ServeIndex)
+		// Email links and the login screen are client routes, including direct visits from email.
+		router.HandleFunc("/login", staticFilesHandler.ServeIndex)
+		router.HandleFunc("/login/email", staticFilesHandler.ServeIndex)
 		router.HandleFunc("/shared", staticFilesHandler.ServeIndex)
 		router.HandleFunc("/connections", staticFilesHandler.ServeIndex)
 		router.HandleFunc("/reports/{id}", staticFilesHandler.ServeIndex)

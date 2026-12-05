@@ -13,7 +13,7 @@ import { authRedirect } from './actions/redirect'
 import Button from 'antd/es/button'
 import Tooltip from 'antd/es/tooltip'
 import { switchPlayground } from './actions/user'
-import localStorageReset from './actions/localStorage'
+import { signOut } from './actions/emailLogin'
 import { GlobalOutlined, LockOutlined } from '@ant-design/icons'
 import { track } from './lib/tracking'
 import { UNKNOWN_EMAIL } from './lib/constants'
@@ -73,12 +73,17 @@ function User ({ buttonDivider }) {
         setShowSSOModal(true)
         return
       }
+      // Public reports keep their destination when the visitor opens the login screen.
+      if (env.emailLinkEnabled) {
+        history.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+        return
+      }
       const state = new AuthState()
       state.setUiUrl(window.location.href)
       state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
       dispatch(authRedirect(state))
     }
-    const loginButtonText = env.isCloud ? 'Login with Google' : 'Login'
+    const loginButtonText = env.isCloud && !env.emailLinkEnabled ? 'Login with Google' : 'Login'
 
     return (
       <>
@@ -126,24 +131,14 @@ function User ({ buttonDivider }) {
       label: 'Switch account',
       onClick: () => {
         track('SwitchAccount')
-        dispatch(localStorageReset())
-        const state = new AuthState()
-        state.setUiUrl(window.location.href)
-        state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
-        state.setSwitchAccount(true)
-        dispatch(authRedirect(state))
+        dispatch(signOut(true))
       }
     })
     items.push({
       label: 'Sign out',
       onClick: () => {
         track('SignOut')
-        dispatch(localStorageReset())
-        const state = new AuthState()
-        state.setUiUrl(window.location.href)
-        state.setAction(AuthState.Action.ACTION_REVOKE)
-        state.setAccessTokenToRevoke(token.access_token)
-        dispatch(authRedirect(state))
+        dispatch(signOut())
       }
     })
   }

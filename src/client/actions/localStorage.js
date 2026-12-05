@@ -4,6 +4,8 @@ import { LOCAL_STORAGE_KEY } from '../lib/constants'
 const initialState = {
   sensitiveScopesGrantedOnce: false,
   loginHint: null,
+  emailSessionToken: '',
+  lastLoginMethod: null,
   preferredWorkspaceId: '',
   agentHintDismissedByUser: {}
 }
@@ -11,6 +13,7 @@ const initialState = {
 let current = initialState
 
 export default function localStorageReset () {
+  current = { ...initialState }
   window.localStorage.removeItem(LOCAL_STORAGE_KEY)
   return {
     type: localStorageReset.name,
@@ -26,7 +29,8 @@ export function localStorageInit () {
 }
 
 export function updateLocalStorage (key, value) {
-  current[key] = value
+  // Read the latest value so another tab's session is not overwritten.
+  current = { ...initialState, ...JSON.parse(window.localStorage.getItem(LOCAL_STORAGE_KEY) || '{}'), [key]: value }
   window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(current))
   return {
     type: updateLocalStorage.name,
@@ -37,9 +41,7 @@ export function updateLocalStorage (key, value) {
 export function loadLocalStorage () {
   return (dispatch) => {
     const localStorageValue = window.localStorage.getItem(LOCAL_STORAGE_KEY)
-    if (localStorageValue) {
-      current = { ...initialState, ...JSON.parse(localStorageValue) }
-    }
+    current = { ...initialState, ...JSON.parse(localStorageValue || '{}') }
     dispatch(localStorageInit())
   }
 }
