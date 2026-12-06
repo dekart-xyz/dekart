@@ -73,6 +73,7 @@ jobs:
             target: premium
             cloud: true
             spec: cypress/e2e/cloud/additionalWorkspace.cy.js,cypress/e2e/cloud/cloudBasicFlowEnd.cy.js,cypress/e2e/cloud/trialAcknowledgement.cy.js,cypress/e2e/cloud/workspaceScheduledCancellation.cy.js,cypress/e2e/cloud/reportSaveRegression.cy.js,cypress/e2e/cloud/readOnlyMemberRoles.cy.js,cypress/e2e/cloud/workspaceCreateFromMembers.cy.js,cypress/e2e/cloud/workspaceInvitations.cy.js,cypress/e2e/cloud/sharedWorkspaceEditorAccess.cy.js
+            # These suites authenticate without sending email; use no live delivery credentials.
             extra_env: |
               -e GOOGLE_APPLICATION_CREDENTIALS=$GOOGLE_APPLICATION_CREDENTIALS \
               -e DEKART_POSTGRES_USER=$DEKART_POSTGRES_USER \
@@ -98,6 +99,9 @@ jobs:
               -e STRIPE_SECRET_KEY=$STRIPE_SECRET_SEC \
               -e STRIPE_PRICE_ID=price_1ODLzrCnpQUpbHMFAnP2ZWm2 \
               -e DEKART_LICENSE_KEY=$DEKART_LICENSE_KEY_SEC \
+              -e DEKART_RESEND_API_KEY=ci-not-a-real-key \
+              -e DEKART_RESEND_FROM_EMAIL=ci@example.invalid \
+              -e DEKART_APP_URL=http://localhost:3000 \
               -e DEKART_CLOUD=1 \
 
           - id: cloud-core
@@ -105,6 +109,7 @@ jobs:
             target: premium
             cloud: true
             spec: cypress/e2e/cloud/keplerReportLoad.cy.js,cypress/e2e/cloud/queryParameterBigQueryRendering.cy.js,cypress/e2e/cloud/viewToEditQueryParameters.cy.js,cypress/e2e/cloud/queryParameterStream.cy.js,cypress/e2e/cloud/emailSharedMaps.cy.js
+            # These suites authenticate without sending email; use no live delivery credentials.
             extra_env: |
               -e GOOGLE_APPLICATION_CREDENTIALS=$GOOGLE_APPLICATION_CREDENTIALS \
               -e DEKART_POSTGRES_USER=$DEKART_POSTGRES_USER \
@@ -127,6 +132,9 @@ jobs:
               -e DEKART_DEV_NO_DATASET_CACHE=1 \
               -e DEKART_DEV_CLAIMS=1 \
               -e DEKART_LICENSE_KEY=$DEKART_LICENSE_KEY_SEC \
+              -e DEKART_RESEND_API_KEY=ci-not-a-real-key \
+              -e DEKART_RESEND_FROM_EMAIL=ci@example.invalid \
+              -e DEKART_APP_URL=http://localhost:3000 \
               -e DEKART_CLOUD=1 \
 
           - id: snowflake-s3-core
@@ -179,6 +187,7 @@ jobs:
             target: premium
             cloud: true
             spec: cypress/e2e/cloud/widgetsFirstSlice.cy.js,cypress/e2e/cloud/widgetsReload.cy.js,cypress/e2e/cloud/widgetsNavigation.cy.js,cypress/e2e/cloud/keplerFilterRestoreLifecycle.cy.js,cypress/e2e/cloud/widgetsCrossFilterWithoutCharts.cy.js,cypress/e2e/cloud/widgetsReportConflict.cy.js
+            # These suites authenticate without sending email; use no live delivery credentials.
             extra_env: |
               -e GOOGLE_APPLICATION_CREDENTIALS=$GOOGLE_APPLICATION_CREDENTIALS \
               -e DEKART_POSTGRES_USER=$DEKART_POSTGRES_USER \
@@ -202,6 +211,9 @@ jobs:
               -e DEKART_DEV_NO_DATASET_CACHE=1 \
               -e DEKART_DEV_CLAIMS=1 \
               -e DEKART_LICENSE_KEY=$DEKART_LICENSE_KEY_SEC \
+              -e DEKART_RESEND_API_KEY=ci-not-a-real-key \
+              -e DEKART_RESEND_FROM_EMAIL=ci@example.invalid \
+              -e DEKART_APP_URL=http://localhost:3000 \
               -e DEKART_CLOUD=1 \
 
           - id: local-file-upload
@@ -214,6 +226,7 @@ jobs:
             target: premium
             cloud: true
             spec: cypress/e2e/cloud/cloudBasicFlowStart.cy.js,cypress/e2e/cloud/postgresConnectionUsesEnteredHost.cy.js
+            # These suites authenticate without sending email; use no live delivery credentials.
             extra_env: |
               -e GOOGLE_APPLICATION_CREDENTIALS=$GOOGLE_APPLICATION_CREDENTIALS \
               -e DEKART_POSTGRES_USER=$DEKART_POSTGRES_USER \
@@ -235,6 +248,9 @@ jobs:
               -e DEKART_UX_DISABLE_VERSION_CHECK=1 \
               -e DEKART_DEV_NO_DATASET_CACHE=1 \
               -e DEKART_LICENSE_KEY=$DEKART_LICENSE_KEY_SEC \
+              -e DEKART_RESEND_API_KEY=ci-not-a-real-key \
+              -e DEKART_RESEND_FROM_EMAIL=ci@example.invalid \
+              -e DEKART_APP_URL=http://localhost:3000 \
               -e DEKART_CLOUD=1 \
 
           - id: pg-dataset-streaming
