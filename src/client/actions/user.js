@@ -16,11 +16,11 @@ export function setClaimEmailCookie () {
 
 export function userStreamUpdate (userStream) {
   return async (dispatch, getState) => {
-    const isCloud = getState().env.isCloud
+    const { isCloud, emailLinkEnabled } = getState().env
     dispatch({
       type: userStreamUpdate.name,
       userStream,
-      isAnonymous: userStream.email === UNKNOWN_EMAIL && isCloud
+      isAnonymous: userStream.email === UNKNOWN_EMAIL && (isCloud || emailLinkEnabled)
     })
   }
 }

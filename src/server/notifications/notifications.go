@@ -120,6 +120,17 @@ var (
 	//go:embed templates/*
 	templateFS embed.FS
 
+	htmlEmailLoginTemplate = htmltemplate.Must(
+		htmltemplate.New("email_login.html").
+			Funcs(htmltemplate.FuncMap(templateFuncMap())).
+			ParseFS(templateFS, "templates/email_login.html"),
+	)
+	textEmailLoginTemplate = template.Must(
+		template.New("email_login.txt").
+			Funcs(template.FuncMap(templateFuncMap())).
+			ParseFS(templateFS, "templates/email_login.txt"),
+	)
+
 	htmlWorkspaceInviteTemplate = htmltemplate.Must(
 		htmltemplate.New("workspace_invite.html").
 			Funcs(htmltemplate.FuncMap(templateFuncMap())).

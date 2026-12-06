@@ -71,8 +71,7 @@ function unary (method, request, metadata = new window.Headers()) {
           return
         }
         resolve(response.message.toObject())
-      },
-      debug: true
+      }
     })
   })
 }

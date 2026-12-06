@@ -1,11 +1,17 @@
 package notifications
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
-	"html"
+	"fmt"
 )
+
+type emailLoginTemplateData struct {
+	Email   string
+	LinkURL string
+}
 
 func (noopService) SendEmailLoginLink(context.Context, string, string) error {
 	return errors.New("email delivery is not configured")
@@ -13,17 +19,26 @@ func (noopService) SendEmailLoginLink(context.Context, string, string) error {
 
 // SendEmailLoginLink sends synchronously so a failed delivery can be retried by the user.
 func (s *resendService) SendEmailLoginLink(ctx context.Context, to, linkURL string) error {
-	text := "Sign in to Dekart: " + linkURL + "\n\nThis link works for 15 minutes. If you didn't ask for it, ignore this email."
+	templateData := emailLoginTemplateData{Email: to, LinkURL: linkURL}
+	var htmlBody bytes.Buffer
+	if err := htmlEmailLoginTemplate.Execute(&htmlBody, templateData); err != nil {
+		return fmt.Errorf("render sign-in email html template: %w", err)
+	}
+	var textBody bytes.Buffer
+	if err := textEmailLoginTemplate.Execute(&textBody, templateData); err != nil {
+		return fmt.Errorf("render sign-in email text template: %w", err)
+	}
 	body, err := json.Marshal(resendEmailPayload{
 		From:    s.fromEmail,
 		To:      []string{to},
 		Subject: "Sign in to Dekart",
-		Text:    text,
-		Html:    `<p><a href="` + html.EscapeString(linkURL) + `">Sign in to Dekart</a></p><p>This link works for 15 minutes. If you didn't ask for it, ignore this email.</p>`,
+		Text:    textBody.String(),
+		Html:    htmlBody.String(),
 	})
 	if err != nil {
 		return err
 	}
+
 	req, err := s.newEmailRequest(ctx, body)
 	if err != nil {
 		return err

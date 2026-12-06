@@ -523,14 +523,6 @@ function WelcomeScreen ({ setNextStep }) {
           >
             <Badge color='blue' count={invites.length} offset={[14, -10]}>Join Existing Workspace</Badge>
           </Button>
-          <div className={styles.notSure}>
-            <div className={styles.notSureItems}>
-              <div>→ Connect Instantly to BigQuery and Snowflake</div>
-              <div>→ Create Your First Map in 30 Seconds</div>
-              <div>→ No credit card required.</div>
-            </div>
-            <Button ghost type='primary' href='https://dekart.xyz/docs/about/screencast/' target='_blank' onClick={() => track('WatchWalkthrough')}>🎬 Watch a 40-Second Walkthrough</Button>
-          </div>
         </>
       )}
     />

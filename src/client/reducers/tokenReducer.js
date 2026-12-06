@@ -1,4 +1,6 @@
 import { setRedirectState } from '../actions/redirect'
+import { localStorageInit } from '../actions/localStorage'
+import { EMAIL_TOKEN_TYPE } from '../actions/emailLogin'
 import { setSnapshotToken } from '../actions/token'
 
 export default function token (state = null, action) {
@@ -10,6 +12,10 @@ export default function token (state = null, action) {
       }
       return state
     }
+    case localStorageInit.name:
+      return action.current.emailSessionToken
+        ? { access_token: action.current.emailSessionToken, token_type: EMAIL_TOKEN_TYPE }
+        : state
     case setSnapshotToken.name:
       return action.token
     default:

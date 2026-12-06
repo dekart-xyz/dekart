@@ -9,6 +9,9 @@ import { CloudTwoTone, FileProtectOutlined } from '@ant-design/icons'
 import { useEffect } from 'react'
 import { Redirect } from 'react-router-dom/cjs/react-router-dom'
 import { track } from './lib/tracking'
+import { clearLogin, connectGoogle, EMAIL_TOKEN_TYPE } from './actions/emailLogin'
+import SignInLayout from './SignInLayout'
+import GoogleAccessRequired from './GoogleAccessRequired'
 
 function getLastPage (visitedPages) {
   return visitedPages.current.filter(page => page !== '/grant-scopes').pop()
@@ -16,12 +19,22 @@ function getLastPage (visitedPages) {
 
 export default function GrantScopesPage ({ visitedPages }) {
   const dispatch = useDispatch()
+  const emailSession = useSelector(state => state.token?.token_type === EMAIL_TOKEN_TYPE)
+  const status = useSelector(state => state.httpError.status)
   const sensitiveScopesGranted = useSelector(state => state.user.sensitiveScopesGranted)
   const sensitiveScopesGrantedOnce = useSelector(state => state.user.sensitiveScopesGrantedOnce)
 
   useEffect(() => {
+    // This page has no AppRedirect because Google scope consent manages its own redirects.
+    if (emailSession && status === 401) {
+      dispatch(clearLogin())
+      window.location.replace('/login?next=%2Fgrant-scopes')
+    }
+  }, [dispatch, emailSession, status])
+
+  useEffect(() => {
     if (
-      sensitiveScopesGranted // user has already granted sensitive scopes
+      emailSession || sensitiveScopesGranted // user has already granted sensitive scopes
     ) {
       return
     }
@@ -29,7 +42,19 @@ export default function GrantScopesPage ({ visitedPages }) {
       dispatch(requestSensitiveScopes(getLastPage(visitedPages)))
     }
   }
-  , [dispatch, sensitiveScopesGranted, visitedPages, sensitiveScopesGrantedOnce])
+  , [dispatch, sensitiveScopesGranted, visitedPages, sensitiveScopesGrantedOnce, emailSession])
+
+  // Email sessions have no Google credentials and must never auto-request scopes.
+  if (emailSession) {
+    return (
+      <SignInLayout title='Google sign-in required' header={<Header />} wide>
+        <GoogleAccessRequired
+          onGoogleSignIn={() => dispatch(connectGoogle(getLastPage(visitedPages)))}
+          onUseKey={() => { window.location.href = '/connections' }}
+        />
+      </SignInLayout>
+    )
+  }
 
   if (sensitiveScopesGranted) {
     // user shouldn't be here

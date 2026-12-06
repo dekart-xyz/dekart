@@ -4,6 +4,11 @@ import { updateLocalStorage } from './localStorage'
 export function setRedirectState (redirectState) {
   return async (dispatch) => {
     dispatch({ type: setRedirectState.name, redirectState })
+    // A successful Google callback replaces any previous email session.
+    if (redirectState.getTokenJson()) {
+      dispatch(updateLocalStorage('emailSessionToken', ''))
+      dispatch(updateLocalStorage('lastLoginMethod', 'google'))
+    }
     if (redirectState.getSensitiveScopesGranted()) {
       // remember that the user has granted sensitive scopes on this device once
       dispatch(updateLocalStorage('sensitiveScopesGrantedOnce', true))

@@ -1,3 +1,4 @@
+import { clearLogin } from '../actions/emailLogin'
 import { combineReducers } from 'redux'
 import { openReport, reportUpdate } from '../actions/report'
 import { duckDBJobStates, queries, queryExecutionsPending, queryJobs, queryParams, queryStatus, runAllQueriesPending } from './queryReducer'
@@ -58,10 +59,12 @@ function env (state = defaultEnv, action) {
       }
     case setEnv.name: {
       const googleOAuthEnabled = action.variables.REQUIRE_GOOGLE_OAUTH === '1'
+      const emailLinkEnabled = action.variables.REQUIRE_EMAIL_LINK === '1'
       const oidcEnabled = action.variables.REQUIRE_OIDC === '1'
       const isSnowpark = action.variables.IS_SNOWPARK === '1'
       const authConfigured = (
         googleOAuthEnabled ||
+        emailLinkEnabled ||
         oidcEnabled ||
         action.variables.REQUIRE_IAP === '1' ||
         action.variables.REQUIRE_AMAZON_OIDC === '1' ||
@@ -73,6 +76,7 @@ function env (state = defaultEnv, action) {
         authEnabled: action.variables.AUTH_ENABLED === '1',
         authConfigured,
         googleOAuthEnabled,
+        emailLinkEnabled,
         oidcEnabled,
         uxConfig: JSON.parse(action.variables.CLOUD_UX_CONFIG_JSON || '{}'),
         isCloud: action.variables.DEKART_CLOUD === '1',
@@ -95,7 +99,7 @@ function release (state = null, action) {
   }
 }
 
-export default combineReducers({
+const reducer = combineReducers({
   keplerGl,
   widgets,
   report,
@@ -131,3 +135,8 @@ export default combineReducers({
   mapPreview,
   hasOpenedKeplerPanel
 })
+
+// Discard all identity and report state when this browser signs out.
+export default function rootReducer (state, action) {
+  return reducer(action.type === clearLogin.name ? undefined : state, action)
+}

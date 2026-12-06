@@ -8,13 +8,14 @@ const initialState = {
   pendingDeviceAuthorization: ''
 }
 
-let current = initialState
+let current = { ...initialState }
 
 export default function sessionStorageReset () {
+  current = { ...initialState }
   window.sessionStorage.removeItem(SESSION_STORAGE_KEY)
   return {
     type: sessionStorageReset.name,
-    current: initialState
+    current
   }
 }
 

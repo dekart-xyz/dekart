@@ -7,16 +7,39 @@ import { ConnectionType } from 'dekart-proto/dekart_pb'
 import { useDispatch, useSelector } from 'react-redux'
 import { useEffect } from 'react'
 import { track } from './lib/tracking'
+import { connectGoogle, EMAIL_TOKEN_TYPE } from './actions/emailLogin'
+import GoogleAccessRequired from './GoogleAccessRequired'
+import { updateSessionStorage } from './actions/sessionStorage'
+import signInStyles from './SignInLayout.module.css'
 
 export default function BigQueryConnectionTypeSelectorModal ({ open, onClose }) {
   const dispatch = useDispatch()
   const googleOAuthEnabled = useSelector(state => state.env.googleOAuthEnabled)
+  const emailSession = useSelector(state => state.token?.token_type === EMAIL_TOKEN_TYPE)
   const googleOAuthDisabledTitle = googleOAuthEnabled ? '' : 'Google OAuth is not configured for this Dekart instance'
   useEffect(() => {
     if (open) {
       track('OpenBigQueryConnectionTypeSelectorModal')
     }
   }, [open])
+
+  // Email users need a provider explanation before choosing Google or a key.
+  if (emailSession) {
+    return (
+      <Modal open={open} onCancel={onClose} footer={null} width={480} className={signInStyles.googleModal}>
+        <GoogleAccessRequired
+          onGoogleSignIn={() => {
+            dispatch(updateSessionStorage('lastOpenedDialog', { connectionType: ConnectionType.CONNECTION_TYPE_BIGQUERY }))
+            dispatch(connectGoogle(window.location.pathname + window.location.search))
+          }} onUseKey={() => {
+            onClose()
+            dispatch(newConnection(ConnectionType.CONNECTION_TYPE_BIGQUERY, true))
+            track('ConnectWithServiceAccount')
+          }}
+        />
+      </Modal>
+    )
+  }
 
   return (
     <Modal

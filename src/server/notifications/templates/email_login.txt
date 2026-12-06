@@ -1,0 +1,3 @@
+Sign in to Dekart as {{ .Email }}: {{ .LinkURL }}
+
+This link works for 15 minutes. If you didn't ask for it, ignore this email.
