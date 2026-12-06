@@ -41,7 +41,6 @@ function chartSettings (chartType, settings) {
   if (chartType === 'search') return { field: settings.field, ...crossFilter }
   return { field: settings.field, maxBins: settings.maxBins ?? 15, ...(settings.color ? { color: settings.color } : {}), ...crossFilter }
 }
-// REVIEW: Persisted order no longer depends on SQLRooms grid coordinates or per-dataset grouping.
 
 function persistedWidget (dataId, panel) {
   return {

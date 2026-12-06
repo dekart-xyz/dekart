@@ -195,6 +195,12 @@ Cypress.Commands.add('stubGoogleOAuthToken', (refreshTokenEnvName = 'DEV_REFRESH
       return
     }
     googleOAuthInterceptInstalled = true
+    // These specs exercise returning Google users; new visitors choose on /login.
+    cy.on('window:before:load', win => {
+      const key = 'dekart-local-storage-v1'
+      const stored = JSON.parse(win.localStorage.getItem(key) || '{}')
+      win.localStorage.setItem(key, JSON.stringify({ ...stored, lastLoginMethod: 'google' }))
+    })
     cy.intercept('GET', '**/api/v1/authenticate*', (req) => {
       const url = new URL(googleOAuthReturnUrl)
       url.searchParams.set('redirect_state', googleOAuthRedirectState)

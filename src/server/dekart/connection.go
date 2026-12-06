@@ -33,7 +33,6 @@ func (s Server) TestConnection(ctx context.Context, req *proto.TestConnectionReq
 	if claims == nil {
 		return nil, Unauthenticated
 	}
-	// REVIEW: Only workspace admins may test connection settings and credentials.
 	if checkWorkspace(ctx).UserRole != proto.UserRole_ROLE_ADMIN {
 		return nil, status.Error(codes.PermissionDenied, "only admins can test connections")
 	}
@@ -567,7 +566,6 @@ func (s Server) UpdateConnection(ctx context.Context, req *proto.UpdateConnectio
 
 	var res sql.Result
 
-	// REVIEW: Persist only editable HTTP metadata within the current workspace and connection type.
 	if req.Connection.ConnectionType == proto.ConnectionType_CONNECTION_TYPE_HTTP {
 		res, err = s.db.ExecContext(ctx, `update connections set connection_name=$1,http_base_url=$2,http_docs_url=$3,
             updated_at=CURRENT_TIMESTAMP where id=$4 and workspace_id=$5 and connection_type=$6`, req.Connection.ConnectionName, req.Connection.HttpBaseUrl, req.Connection.HttpDocsUrl, req.Connection.Id, checkWorkspace(ctx).ID, proto.ConnectionType_CONNECTION_TYPE_HTTP)

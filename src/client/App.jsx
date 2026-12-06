@@ -32,6 +32,11 @@ import DeviceAuthorizePage from './DeviceAuthorizePage'
 import TrialPage from './TrialPage'
 import { setSnapshotToken } from './actions/token'
 import { getWorkspace } from './actions/workspace'
+import LoginPage from './LoginPage'
+import EmailLinkPage from './EmailLinkPage'
+import { clearLogin, EMAIL_TOKEN_TYPE } from './actions/emailLogin'
+import { LOCAL_STORAGE_KEY, UNKNOWN_EMAIL } from './lib/constants'
+import { pendingDeviceAuthorizationKey } from './lib/deviceAuth'
 
 // RedirectState reads states passed in the URL from the server
 function RedirectState () {
@@ -72,7 +77,12 @@ function AppRedirect ({ allowWorkspaceRedirect = true }) {
   const location = useLocation()
   const httpError = useSelector(state => state.httpError)
   const { status, doNotAuthenticate } = httpError
-  const { googleOAuthEnabled } = useSelector(state => state.env)
+  const { googleOAuthEnabled, emailLinkEnabled } = useSelector(state => state.env)
+  const token = useSelector(state => state.token)
+  const pendingDeviceID = useSelector(state => state.sessionStorage.current?.[pendingDeviceAuthorizationKey])
+  const lastLoginMethod = useSelector(state => state.user.lastLoginMethod)
+  const loginHint = useSelector(state => state.user.loginHint)
+  const history = useHistory()
   const isCloud = useSelector(state => state.env.isCloud)
   const { newReportId } = useSelector(state => state.reportStatus)
   const userStream = useSelector(state => state.user.stream)
@@ -95,23 +105,43 @@ function AppRedirect ({ allowWorkspaceRedirect = true }) {
     !isReportView && !isInviteUrl &&
     !['/workspace/trial', '/workspace/plan'].includes(location.pathname)
 
-  useEffect(() => {
-    if (
-      (googleOAuthEnabled && status === 401 && doNotAuthenticate === false) ||
-      (googleOAuthEnabled && isAnonymous && !isReportUrl) // login anonymous users for any other page than report page
-    ) {
-      const state = new AuthState()
-      state.setUiUrl(window.location.href)
-      state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
-      state.setSensitiveScope(sensitiveScopesGranted || sensitiveScopesGrantedOnce) // if user has granted sensitive scopes on this device request token with sensitive scopes
-      dispatch(authRedirect(state))
-    }
-  }, [status, doNotAuthenticate, dispatch, sensitiveScopesGrantedOnce, sensitiveScopesGranted, isAnonymous, isReportUrl, googleOAuthEnabled])
+  const needsLogin = (googleOAuthEnabled || emailLinkEnabled) && (
+    (status === 401 && doNotAuthenticate === false) || (isAnonymous && !isReportUrl)
+  )
+  // Existing browsers with a Google login hint predate the remembered method.
+  const returningGoogle = lastLoginMethod === 'google' ||
+    (lastLoginMethod === null && loginHint && loginHint !== UNKNOWN_EMAIL)
+  const autoGoogle = googleOAuthEnabled && (!emailLinkEnabled || returningGoogle) &&
+    token?.token_type !== EMAIL_TOKEN_TYPE
 
-  if (googleOAuthEnabled && status === 401 && doNotAuthenticate === false) {
-    // redirect to authentication endpoint from useEffect above
-    return null
-  }
+  useEffect(() => {
+    // Expired email sessions must offer login again rather than switching providers.
+    if (!needsLogin) return
+    if (!autoGoogle) {
+      let next = `${location.pathname}${location.search}`
+      // Mail can open in another tab, where the requesting tab's sessionStorage is unavailable.
+      if (location.pathname === '/device/authorize' && pendingDeviceID) {
+        const params = new URLSearchParams(location.search)
+        params.set('device_id', params.get('device_id') || pendingDeviceID)
+        next = `/device/authorize?${params}`
+      }
+      if (token?.token_type === EMAIL_TOKEN_TYPE && status === 401) {
+        dispatch(clearLogin())
+        window.location.replace(`/login?next=${encodeURIComponent(next)}`)
+        return
+      }
+      history.replace(`/login?next=${encodeURIComponent(next)}`)
+      return
+    }
+    const state = new AuthState()
+    state.setUiUrl(window.location.href)
+    state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
+    state.setSensitiveScope(sensitiveScopesGranted || sensitiveScopesGrantedOnce)
+    dispatch(authRedirect(state))
+  }, [needsLogin, autoGoogle, status, token, location.pathname, location.search,
+    history, dispatch, sensitiveScopesGrantedOnce, sensitiveScopesGranted, pendingDeviceID])
+
+  if (needsLogin) return null
 
   if (httpError.status) {
     return <Redirect to={`/${httpError.status}`} push />
@@ -134,8 +164,9 @@ function AppRedirect ({ allowWorkspaceRedirect = true }) {
     return <Redirect to={`/reports/${newReportId}/source${params}`} push />
   }
 
+  // Email sessions do not receive Google's callback state before opening an existing map.
   if (
-    redirectStateReceived && sensitiveScopesNeeded && !sensitiveScopesGranted
+    (redirectStateReceived || token?.token_type === EMAIL_TOKEN_TYPE) && sensitiveScopesNeeded && !sensitiveScopesGranted
   ) {
     return <Redirect to='/grant-scopes' push />
   }
@@ -254,7 +285,16 @@ function ErrorPage ({ icon, title, subTitle }) {
   )
 }
 
-export default function App () {
+// Clear this tab's identity when another tab removes the saved account.
+function handleLoginStorage (dispatch, event) {
+  if ((event.key === LOCAL_STORAGE_KEY && !event.newValue) || event.key === null) {
+    dispatch(clearLogin())
+    window.location.replace('/login?signed_out=1')
+  }
+}
+
+function AppContent () {
+  const location = useLocation()
   const errorMessage = useSelector(state => state.httpError.message)
   const status = useSelector(state => state.httpError.status)
   const env = useSelector(state => state.env)
@@ -266,7 +306,8 @@ export default function App () {
   const visitedPages = React.useRef(['/'])
   const storageLoaded = useSelector(state => state.storage.loaded)
   const page401 = window.location.pathname.startsWith('/401')
-  const isSnapshotPath = isSnapshotRoute(window.location.pathname)
+  const isSnapshotPath = isSnapshotRoute(location.pathname)
+  const isLoginPath = location.pathname === '/login' || location.pathname === '/login/email'
   const planType = useSelector(state => state.user.stream?.planType)
   const trialEndsAt = useSelector(state => state.workspace.subscription?.cancelAt)
 
@@ -274,6 +315,10 @@ export default function App () {
     dispatch(loadLocalStorage())
     dispatch(loadSessionStorage())
     dispatch(setClaimEmailCookie())
+    // A storage removal is shared by sign-out and switch-account in other tabs.
+    const onStorage = handleLoginStorage.bind(null, dispatch)
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   }, [dispatch])
 
   useEffect(() => {
@@ -284,7 +329,7 @@ export default function App () {
   }, [dispatch, page401, envLoaded])
 
   // do not call API until storage is loaded and environment is loaded and not 401
-  const loadData = storageLoaded && env.loaded && status !== 401
+  const loadData = storageLoaded && env.loaded && status !== 401 && !isLoginPath
 
   useEffect(() => {
     if (!loadData || isSnapshotPath) {
@@ -310,17 +355,19 @@ export default function App () {
   }, [dispatch, planType, trialEndsAt])
 
   // do not render until storage is loaded and environment is loaded
-  const startRender = isSnapshotPath || loadData || page401 || status === 401
+  const startRender = (isLoginPath && storageLoaded && env.loaded) || isSnapshotPath || loadData || page401 || status === 401
   if (!startRender) {
     return <Loading />
   }
   return (
-    <Router>
+    <>
       <div className={styles.appWithBanner}>
         <PageHistory visitedPages={visitedPages} />
         <RedirectState />
         <div className={styles.main}>
           <Switch>
+            <Route exact path='/login/email'><EmailLinkPage /></Route>
+            <Route exact path='/login'><LoginPage /></Route>
             <Route exact path='/device/authorize'>
               <AppRedirect allowWorkspaceRedirect={false} />
               <DeviceAuthorizePage />
@@ -413,10 +460,15 @@ export default function App () {
         <NewVersion />
         {/* Workspace pages control their banner so joining can hide it. */}
         <Switch>
+          <Route path='/login' />
           <Route path='/workspace' />
           <Route><WorkspaceReadOnlyBanner /></Route>
         </Switch>
       </div>
-    </Router>
+    </>
   )
+}
+
+export default function App () {
+  return <Router><AppContent /></Router>
 }

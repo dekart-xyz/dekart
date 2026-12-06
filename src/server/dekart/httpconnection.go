@@ -1,4 +1,3 @@
-// REVIEW: Validate and store HTTP metadata while decrypting headers only for server-side compilation and fetching.
 package dekart
 
 import (

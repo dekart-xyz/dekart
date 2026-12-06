@@ -30,7 +30,6 @@ var safeTableFunctions = map[string]bool{
 	"UNNEST":          true,
 }
 
-// REVIEW: Carry validated HTTP reader references alongside compiled SQL and dataset dependencies.
 type HTTPSourceRef struct{ FileName, SourceID, URL, Extension, URLSQL, URLTemplate string }
 
 // Result contains the shared graph analysis and exact browser execution SQL.

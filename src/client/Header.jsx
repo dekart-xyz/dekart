@@ -13,7 +13,7 @@ import { authRedirect } from './actions/redirect'
 import Button from 'antd/es/button'
 import Tooltip from 'antd/es/tooltip'
 import { switchPlayground } from './actions/user'
-import localStorageReset from './actions/localStorage'
+import { signOut } from './actions/emailLogin'
 import { GlobalOutlined, LockOutlined } from '@ant-design/icons'
 import { track } from './lib/tracking'
 import { UNKNOWN_EMAIL } from './lib/constants'
@@ -29,6 +29,23 @@ function getSignature (email) {
   }
   const nameAr = parts[0].split('.')
   return nameAr.map(n => n[0]).join('')
+}
+
+// Open the configured sign-in flow without losing the current map.
+function handleLoginClick (authConfigured, emailLinkEnabled, setShowSSOModal, history, dispatch) {
+  if (!authConfigured) {
+    setShowSSOModal(true)
+    return
+  }
+  // Public reports keep their destination when the visitor opens the login screen.
+  if (emailLinkEnabled) {
+    history.push(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+    return
+  }
+  const state = new AuthState()
+  state.setUiUrl(window.location.href)
+  state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
+  dispatch(authRedirect(state))
 }
 
 function User ({ buttonDivider }) {
@@ -68,17 +85,7 @@ function User ({ buttonDivider }) {
         disabled: true
       }
     )
-    const handleLoginClick = () => {
-      if (!authConfigured) {
-        setShowSSOModal(true)
-        return
-      }
-      const state = new AuthState()
-      state.setUiUrl(window.location.href)
-      state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
-      dispatch(authRedirect(state))
-    }
-    const loginButtonText = env.isCloud ? 'Login with Google' : 'Login'
+    const loginButtonText = env.isCloud && !env.emailLinkEnabled ? 'Login with Google' : 'Login'
 
     return (
       <>
@@ -89,7 +96,11 @@ function User ({ buttonDivider }) {
         >
           {isAnonymous
             ? (
-              <Button id='dekart-login-button' type='primary' onClick={handleLoginClick}>{loginButtonText}</Button>
+              <Button
+                id='dekart-login-button' type='primary'
+                onClick={() => handleLoginClick(authConfigured, env.emailLinkEnabled, setShowSSOModal, history, dispatch)}
+              >{loginButtonText}
+              </Button>
               )
             : (
               <Dropdown
@@ -107,7 +118,7 @@ function User ({ buttonDivider }) {
     )
   }
   const items = [{
-    label: userStream && userStream.email,
+    label: userStream.email,
     disabled: true
   }]
 
@@ -126,24 +137,14 @@ function User ({ buttonDivider }) {
       label: 'Switch account',
       onClick: () => {
         track('SwitchAccount')
-        dispatch(localStorageReset())
-        const state = new AuthState()
-        state.setUiUrl(window.location.href)
-        state.setAction(AuthState.Action.ACTION_REQUEST_CODE)
-        state.setSwitchAccount(true)
-        dispatch(authRedirect(state))
+        dispatch(signOut(true))
       }
     })
     items.push({
       label: 'Sign out',
       onClick: () => {
         track('SignOut')
-        dispatch(localStorageReset())
-        const state = new AuthState()
-        state.setUiUrl(window.location.href)
-        state.setAction(AuthState.Action.ACTION_REVOKE)
-        state.setAccessTokenToRevoke(token.access_token)
-        dispatch(authRedirect(state))
+        dispatch(signOut())
       }
     })
   }
@@ -155,7 +156,7 @@ function User ({ buttonDivider }) {
     >
       <Dropdown
         overlayClassName={styles.userDropdown} menu={{ items }}
-      ><Avatar id='dekart-avatar'>{getSignature(userStream && userStream.email)}</Avatar>
+      ><Avatar id='dekart-avatar'>{getSignature(userStream.email)}</Avatar>
       </Dropdown>
     </div>
   )

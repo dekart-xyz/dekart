@@ -177,7 +177,19 @@ function isTrial (state = null, action) {
   }
 }
 
+// Remember the successful provider so new email users never auto-redirect to Google.
+function lastLoginMethod (state = null, action) {
+  switch (action.type) {
+    case localStorageInit.name:
+    case updateLocalStorage.name:
+      return action.current.lastLoginMethod
+    default:
+      return state
+  }
+}
+
 export default combineReducers({
+  lastLoginMethod,
   stream,
   sensitiveScopesGrantedOnce,
   sensitiveScopesNeeded,

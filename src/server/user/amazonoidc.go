@@ -1,4 +1,3 @@
-// REVIEW: Amazon login headers take precedence over bearer credentials, and bearer credentials never contact Google in this path.
 package user
 
 import (

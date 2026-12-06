@@ -1,4 +1,3 @@
-// REVIEW!: Server validation errors leave the save promise pending and the form loading until it is reopened.
 import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { ConnectionType } from 'dekart-proto/dekart_pb'

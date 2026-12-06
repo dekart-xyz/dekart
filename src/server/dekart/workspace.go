@@ -44,7 +44,6 @@ func (s Server) getUserWorkspaces(ctx context.Context, email string) ([]*proto.W
 				FROM
 					workspace_log
 				WHERE
-					-- REVIEW: Match login and invitation emails regardless of capitalization.
 					LOWER(email) = LOWER($1)
 					AND status IN (1, 2)
 				GROUP BY
@@ -582,7 +581,6 @@ func (s Server) GetWorkspace(ctx context.Context, req *proto.GetWorkspaceRequest
 		log.Err(err).Send()
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	// REVIEW: Only admins receive workspace members and billing details; other members retain the plan status needed for account notices.
 	var users []*proto.User
 	if workspaceInfo.UserRole == proto.UserRole_ROLE_ADMIN {
 		users, err = s.getWorkspaceUsers(ctx, workspaceInfo.ID)
@@ -614,6 +612,7 @@ func (s Server) GetWorkspace(ctx context.Context, req *proto.GetWorkspaceRequest
 }
 
 func (s Server) UpdateWorkspaceUser(ctx context.Context, req *proto.UpdateWorkspaceUserRequest) (*proto.UpdateWorkspaceUserResponse, error) {
+	req.Email = user.NormalizeEmail(req.Email)
 	claims := user.GetClaims(ctx)
 	if claims == nil {
 		return nil, Unauthenticated
@@ -700,7 +699,6 @@ func (s Server) getInvites(ctx context.Context, email string) ([]*proto.Workspac
 			FROM
 				workspace_log
 			WHERE
-				-- REVIEW: Match login and invitation emails regardless of capitalization.
 				LOWER(email) = LOWER($1)
 				AND status in (1, 2)
 			GROUP BY

@@ -1,4 +1,3 @@
-// REVIEW: One rule shared by map readiness and chart readiness, so both agree on which datasets a render may wait for.
 import { File } from 'dekart-proto/dekart_pb'
 import { DuckDBJobStatus } from './duckdb/constants'
 

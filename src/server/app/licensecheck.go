@@ -29,7 +29,10 @@ func isSSOConfigured() bool {
 
 // enabledSSOEnvVars returns SSO env vars that are currently enabled.
 func enabledSSOEnvVars() []string {
-	enabled := make([]string, 0, 4)
+	enabled := make([]string, 0, 5)
+	if os.Getenv("DEKART_REQUIRE_EMAIL_LINK") == "1" {
+		enabled = append(enabled, "DEKART_REQUIRE_EMAIL_LINK")
+	}
 	if os.Getenv("DEKART_REQUIRE_OIDC") == "1" {
 		enabled = append(enabled, "DEKART_REQUIRE_OIDC")
 	}

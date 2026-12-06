@@ -33,19 +33,17 @@ type JWTIssuer struct {
 
 // NewJWTIssuer creates issuer with explicit env keypair first, then bootstrap in-memory fallback.
 func NewJWTIssuer() *JWTIssuer {
-	fromEnv := NewJWTIssuerFromEnv()
-	if fromEnv.initErr == nil {
-		return fromEnv
+	privateKeyPEM, publicKeyPEM, err := KeyPair()
+	return &JWTIssuer{privateKeyPEM: privateKeyPEM, publicKeyPEM: publicKeyPEM, ttl: readTokenTTL(), initErr: err}
+}
+
+// KeyPair returns explicit environment keys first, otherwise the shared bootstrap key.
+func KeyPair() (privateKeyPEM, publicKeyPEM []byte, err error) {
+	issuer := NewJWTIssuerFromEnv()
+	if issuer.initErr == nil {
+		return issuer.privateKeyPEM, issuer.publicKeyPEM, nil
 	}
-	privateKeyPEM, publicKeyPEM, err := jwtkeys.GetBootstrapKeyPairFromMemory()
-	if err != nil {
-		return &JWTIssuer{ttl: readTokenTTL(), initErr: err}
-	}
-	return &JWTIssuer{
-		privateKeyPEM: privateKeyPEM,
-		publicKeyPEM:  publicKeyPEM,
-		ttl:           readTokenTTL(),
-	}
+	return jwtkeys.GetBootstrapKeyPairFromMemory()
 }
 
 // NewJWTIssuerFromEnv creates issuer with runtime-configurable base64-encoded key material and TTL.

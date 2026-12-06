@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"dekart/src/proto"
 	"dekart/src/server/dekart"
+	"dekart/src/server/deviceauth"
+	"dekart/src/server/emailauth"
 	"dekart/src/server/user"
 	"net/http"
 	"os"
@@ -315,6 +317,9 @@ func configureHTTP(dekartServer *dekart.Server, claimsCheck user.ClaimsCheck) *m
 		staticFilesHandler := NewStaticFilesHandler(staticPath, dekartServer)
 
 		router.HandleFunc("/", staticFilesHandler.ServeIndex)
+		// Email links and the login screen are client routes, including direct visits from email.
+		router.HandleFunc("/login", staticFilesHandler.ServeIndex)
+		router.HandleFunc("/login/email", staticFilesHandler.ServeIndex)
 		router.HandleFunc("/shared", staticFilesHandler.ServeIndex)
 		router.HandleFunc("/connections", staticFilesHandler.ServeIndex)
 		router.HandleFunc("/reports/{id}", staticFilesHandler.ServeIndex)
@@ -345,7 +350,23 @@ func configureHTTP(dekartServer *dekart.Server, claimsCheck user.ClaimsCheck) *m
 
 // Configure HTTP server with http and grpc
 func Configure(dekartServer *dekart.Server, db *sql.DB) *http.Server {
+	requireEmailLink := os.Getenv("DEKART_REQUIRE_EMAIL_LINK") == "1" || (os.Getenv("DEKART_CLOUD") == "1" && os.Getenv("DEKART_REQUIRE_GOOGLE_OAUTH") == "1")
+	var emailStore *emailauth.Store
+	// The server constructor has already validated delivery settings and the lifetime.
+	if requireEmailLink {
+		priv, pub, err := deviceauth.KeyPair()
+		if err != nil {
+			log.Fatal().Err(err).Msg("Email signing keys unavailable")
+		}
+		days := 90
+		if raw := os.Getenv("DEKART_EMAIL_SESSION_DAYS"); raw != "" {
+			days, _ = strconv.Atoi(raw)
+		}
+		emailStore = emailauth.NewStore(db, priv, pub, time.Duration(days)*24*time.Hour, time.Now)
+	}
 	claimsCheck := user.NewClaimsCheck(user.ClaimsCheckConfig{
+		RequireEmailLink:        requireEmailLink,
+		EmailAuthStore:          emailStore,
 		Audience:                os.Getenv("DEKART_IAP_JWT_AUD"),
 		RequireIAP:              os.Getenv("DEKART_REQUIRE_IAP") == "1",
 		RequireSnowflakeContext: os.Getenv("DEKART_REQUIRE_SNOWFLAKE_CONTEXT") == "1",

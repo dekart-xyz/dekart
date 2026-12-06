@@ -4,10 +4,8 @@ import (
 	"bytes"
 	"context"
 	"embed"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"strings"
@@ -44,6 +42,7 @@ type ReportAccessGranted struct {
 // Service defines supported notification hooks.
 type Service interface {
 	SendWorkspaceInvite(WorkspaceInvite)
+	SendEmailLoginLink(ctx context.Context, to, linkURL string) error
 	SendReportAccessGranted(ReportAccessGranted)
 	SendWorkspaceDeleteCleanupFailed(WorkspaceDeleteCleanupFailed)
 }
@@ -120,6 +119,17 @@ type resendErrorResponse struct {
 var (
 	//go:embed templates/*
 	templateFS embed.FS
+
+	htmlEmailLoginTemplate = htmltemplate.Must(
+		htmltemplate.New("email_login.html").
+			Funcs(htmltemplate.FuncMap(templateFuncMap())).
+			ParseFS(templateFS, "templates/email_login.html"),
+	)
+	textEmailLoginTemplate = template.Must(
+		template.New("email_login.txt").
+			Funcs(template.FuncMap(templateFuncMap())).
+			ParseFS(templateFS, "templates/email_login.txt"),
+	)
 
 	htmlWorkspaceInviteTemplate = htmltemplate.Must(
 		htmltemplate.New("workspace_invite.html").
@@ -273,45 +283,6 @@ func (s *resendService) dispatchReportAccessGranted(notification ReportAccessGra
 		Text:    textBody.String(),
 	}
 	return s.dispatchEmail(payload)
-}
-
-// dispatchEmail preserves Resend error details for notification-specific logging.
-func (s *resendService) dispatchEmail(payload resendEmailPayload) error {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return fmt.Errorf("marshal resend payload: %w", err)
-	}
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "https://api.resend.com/emails", bytes.NewReader(body))
-	if err != nil {
-		return fmt.Errorf("create resend request: %w", err)
-	}
-	req.Header.Set("Authorization", "Bearer "+s.apiKey)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := s.httpClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("send resend request: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode >= 300 {
-		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024))
-		if isInvalidRecipientEmail(resp.StatusCode, respBody) {
-			return errInvalidRecipientEmail
-		}
-		return fmt.Errorf("resend responded with %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
-	}
-	return nil
-}
-
-func isInvalidRecipientEmail(statusCode int, body []byte) bool {
-	if statusCode != http.StatusUnprocessableEntity {
-		return false
-	}
-	var resendErr resendErrorResponse
-	if err := json.Unmarshal(body, &resendErr); err != nil {
-		return false
-	}
-	message := strings.ToLower(resendErr.Message)
-	return strings.Contains(message, "invalid `to` field") || strings.Contains(message, "invalid 'to' field")
 }
 
 func reportAccessLevelLabel(level int) string {
