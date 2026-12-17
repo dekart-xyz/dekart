@@ -401,15 +401,12 @@ export function cancelDownloading () {
 
 export function downloadDataset (dataset, sourceId, extension, prevDatasetsList) {
   return async (dispatch, getState) => {
-    const { files, dataset: { list: datasets } } = getState()
+    const { files, dataset: { list: datasets, downloading }, token, user, report } = getState()
     const label = getDatasetName(dataset, datasets, files)
     const controller = new AbortController()
-    const reportId = getState().report?.id
-    const loginHint = getState().user?.loginHint
-    const previousDownload = getState().dataset.downloading.find(item => item.dataset.id === dataset.id)
+    const previousDownload = downloading.find(item => item.dataset.id === dataset.id)
     previousDownload?.controller.abort()
     dispatch({ type: downloadDataset.name, dataset, sourceId, controller })
-    const { token, user: { claimEmailCookie } } = getState()
     const snapshotMode = getState().reportStatus.snapshotMode
     try {
       const res = await get(
@@ -417,9 +414,8 @@ export function downloadDataset (dataset, sourceId, extension, prevDatasetsList)
         token,
         controller.signal,
         (loaded) => dispatch(downloadingProgress(loaded, controller)),
-        claimEmailCookie,
-        reportId,
-        loginHint
+        user,
+        report?.id
       )
       if (snapshotMode) {
         // why: snapshot rendering is headless and should avoid UI-driven add-to-map loops.

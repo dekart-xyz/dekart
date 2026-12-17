@@ -13,7 +13,7 @@ import { track } from './lib/tracking'
 
 export default function AnalyticsModal () {
   const { modalOpen, data: analytics } = useSelector(state => state.analytics)
-  const userStream = useSelector(state => state.user.stream)
+  const { stream: userStream, claimEmailCookie, loginHint, preferredWorkspaceId } = useSelector(state => state.user)
   const dispatch = useDispatch()
   const report = useSelector(state => state.report)
   const token = useSelector(state => state.token)
@@ -32,7 +32,8 @@ export default function AnalyticsModal () {
       return
     }
     setLoading(true)
-    get(`/report/${report.id}/analytics.csv`, token).then(response => response.blob())
+    get(`/report/${report.id}/analytics.csv`, token, null, null, { claimEmailCookie, loginHint, preferredWorkspaceId })
+      .then(response => response.blob())
       .then(blob => {
         const url = URL.createObjectURL(blob)
         const a = buttonRef.current
@@ -44,7 +45,7 @@ export default function AnalyticsModal () {
         dispatch(setError(err))
         setLoading(false)
       })
-  }, [modalOpen, analytics, userStream, dispatch, token, report.id])
+  }, [modalOpen, analytics, userStream, claimEmailCookie, loginHint, preferredWorkspaceId, dispatch, token, report.id])
 
   if (!userStream) {
     return null

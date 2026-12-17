@@ -170,19 +170,15 @@ export function querySource (queryId, querySourceId, queryText) {
 export function downloadQuerySource (query) {
   return async (dispatch, getState) => {
     dispatch({ type: downloadQuerySource.name, query })
-    const { queries, token, report, user: { claimEmailCookie } } = getState()
-    const i = queries.findIndex(q => q.id === query.id)
-    if (i < 0) {
-      return
-    }
+    const { token, report, user } = getState()
     try {
       const res = await get(
         `/query-source/${query.id}/${query.querySourceId}.sql`,
         token,
         null,
         null,
-        claimEmailCookie,
-        report?.id || ''
+        user,
+        report?.id
       )
       const queryText = await res.text()
       dispatch(querySource(query.id, query.querySourceId, queryText))

@@ -34,7 +34,9 @@ export async function put (endpoint, body, token = null, contentType = 'applicat
   return requestRaw('PUT', endpoint, token, body, contentType)
 }
 
-export function get (endpoint, token = null, signal = null, onProgress = null, claimEmailCookie = null, reportId = '', loginHint = null) {
+// get downloads a binary response using the current user's Dekart headers.
+export function get (endpoint, token = null, signal = null, onProgress = null, user = null, reportId = '') {
+  const { claimEmailCookie, loginHint, preferredWorkspaceId } = user || {}
   return new Promise((resolve, reject) => {
     const xhr = new window.XMLHttpRequest()
     const { VITE_API_HOST } = import.meta.env
@@ -54,6 +56,10 @@ export function get (endpoint, token = null, signal = null, onProgress = null, c
     }
     if (loginHint && loginHint !== UNKNOWN_EMAIL) {
       xhr.setRequestHeader('X-Dekart-Logged-In', 'true')
+    }
+    // Let the server check access in the workspace the user selected.
+    if (preferredWorkspaceId) {
+      xhr.setRequestHeader('X-Dekart-Workspace-Id', preferredWorkspaceId)
     }
     xhr.responseType = 'arraybuffer'
 
