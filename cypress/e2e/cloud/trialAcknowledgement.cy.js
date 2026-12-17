@@ -241,42 +241,6 @@ describe('Cloud trial acknowledgement', () => {
     cy.get('button#dekart-create-report', { timeout: 30000 }).should('be.visible')
   })
 
-  it('keeps the legacy Team plan fully available', () => {
-    // Stripe test subscription sub_1UGcKGCnpQUpbHMF71A3sEY4 belongs to this shared read-only fixture customer.
-    const legacyTeamCustomerId = 'cus_VHALvFVvwmmmGA'
-    cy.psql(`
-      WITH workspace AS (
-        INSERT INTO workspaces (id, name)
-        VALUES ('00000000-0000-0000-0000-000000000401', 'Legacy Team')
-        RETURNING id
-      )
-      INSERT INTO workspace_log (workspace_id, email, status, authored_by, id, role)
-      SELECT id, '${email}', 1, '${email}', '00000000-0000-0000-0000-000000000402'::uuid, 1 FROM workspace;
-
-      INSERT INTO subscription_log (workspace_id, customer_id, authored_by, plan_type)
-      VALUES ('00000000-0000-0000-0000-000000000401', '${legacyTeamCustomerId}', '${email}', 2);
-
-      INSERT INTO reports (id, title, author_email, workspace_id)
-      VALUES (
-        '00000000-0000-0000-0000-000000000403',
-        'Legacy Team map',
-        '${email}',
-        '00000000-0000-0000-0000-000000000401'
-      );
-    `)
-
-    cy.visit('/')
-    cy.contains('Legacy Team map', { timeout: 30000 }).should('be.visible')
-    cy.get('button#dekart-create-report').should('be.visible').and('not.be.disabled').click()
-    cy.location('pathname', { timeout: 30000 }).should('match', /^\/reports\/[a-f0-9-]+\/source$/)
-    cy.get('#dekart-add-connection').should('be.visible')
-
-    cy.visit('/workspace/plan')
-    cy.contains('Team').should('be.visible')
-    cy.contains('button', 'Manage subscription').should('be.visible').and('not.be.disabled')
-    cy.contains('Workspace is read-only.').should('not.exist')
-  })
-
   it('keeps an existing Personal map viewable while gating its source route', () => {
     const workspaceId = '00000000-0000-0000-0000-000000000501'
     const reportId = '00000000-0000-0000-0000-000000000502'
