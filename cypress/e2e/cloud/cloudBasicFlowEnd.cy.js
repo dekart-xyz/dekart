@@ -28,7 +28,14 @@ describe('cloud basic flow', () => {
     const randomConnectionName = `test-${Math.floor(Math.random() * 1000000)}`
     cy.get('div.ant-modal-title').should('contain', 'BigQuery')
     cy.get('input#connectionName').click()
-    cy.get('input#connectionName').type(`{selectall}{backspace}${randomConnectionName}`)
+    cy.get('input#connectionName').should('be.focused').then(([input]) => {
+      expect(input.readOnly).to.equal(false)
+      // Enter the fixture name in one event so browser load cannot interrupt keystrokes.
+      const { Event, HTMLInputElement } = input.ownerDocument.defaultView
+      const { set } = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+      set.call(input, randomConnectionName)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
     cy.get('input#connectionName').should('have.value', randomConnectionName)
     cy.get('input#bigqueryProjectId').clear() // prevent autofill
     cy.get('input#bigqueryProjectId').type('dekart-dev')
